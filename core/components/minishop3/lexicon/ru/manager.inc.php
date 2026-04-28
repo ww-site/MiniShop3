@@ -196,6 +196,22 @@ $_lang['ms3_tab_product_options'] = 'Опции товара';
 $_lang['ms3_tab_product_links'] = 'Связи';
 $_lang['ms3_tab_product_categories'] = 'Категории';
 $_lang['ms3_tab_product_gallery'] = 'Галерея';
+$_lang['ms3_tab_product_variants'] = 'Варианты';
+
+$_lang['ms3_article'] = 'Артикул';
+$_lang['ms3_price'] = 'Цена';
+$_lang['ms3_old_price'] = 'Старая цена';
+
+$_lang['ms3_variant_create'] = 'Создать вариант';
+$_lang['ms3_variant_update'] = 'Редактировать вариант';
+$_lang['ms3_variant_created'] = 'Вариант создан';
+$_lang['ms3_variant_updated'] = 'Вариант сохранен';
+$_lang['ms3_variant_deleted'] = 'Вариант удален';
+$_lang['ms3_variant_remove_confirm'] = 'Удалить этот вариант?';
+$_lang['ms3_variant_name_required'] = 'Укажите название варианта';
+$_lang['ms3_variant_price_invalid'] = 'Цена должна быть больше или равна 0';
+$_lang['ms3_variant_old_price_invalid'] = 'Старая цена должна быть больше или равна 0';
+$_lang['ms3_variant_ext_id'] = 'Внешний ID';
 
 $_lang['ms3_order_status_draft'] = 'Черновик';
 $_lang['ms3_order_status_new'] = 'Новый';

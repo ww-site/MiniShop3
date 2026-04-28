@@ -23,6 +23,7 @@ $xpdo_meta_map = [
                     'MiniShop3\\Model\\msOrderLog',
                     'MiniShop3\\Model\\msOrderAddress',
                     'MiniShop3\\Model\\msOrderProduct',
+                    'MiniShop3\\Model\\msProductVariant',
                     'MiniShop3\\Model\\msLink',
                     'MiniShop3\\Model\\msCustomer',
                     'MiniShop3\\Model\\msCustomerAddress',

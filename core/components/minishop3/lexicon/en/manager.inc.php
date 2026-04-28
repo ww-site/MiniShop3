@@ -196,6 +196,22 @@ $_lang['ms3_tab_product_options'] = 'Product Options';
 $_lang['ms3_tab_product_links'] = 'Links';
 $_lang['ms3_tab_product_categories'] = 'Categories';
 $_lang['ms3_tab_product_gallery'] = 'Gallery';
+$_lang['ms3_tab_product_variants'] = 'Variants';
+
+$_lang['ms3_article'] = 'Article';
+$_lang['ms3_price'] = 'Price';
+$_lang['ms3_old_price'] = 'Old Price';
+
+$_lang['ms3_variant_create'] = 'Create variant';
+$_lang['ms3_variant_update'] = 'Update variant';
+$_lang['ms3_variant_created'] = 'Variant created';
+$_lang['ms3_variant_updated'] = 'Variant updated';
+$_lang['ms3_variant_deleted'] = 'Variant deleted';
+$_lang['ms3_variant_remove_confirm'] = 'Delete this variant?';
+$_lang['ms3_variant_name_required'] = 'Variant name is required';
+$_lang['ms3_variant_price_invalid'] = 'Price must be greater or equal to 0';
+$_lang['ms3_variant_old_price_invalid'] = 'Old price must be greater or equal to 0';
+$_lang['ms3_variant_ext_id'] = 'External ID';
 
 $_lang['ms3_order_status_draft'] = 'Draft';
 $_lang['ms3_order_status_new'] = 'New';

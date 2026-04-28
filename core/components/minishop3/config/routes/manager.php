@@ -128,6 +128,28 @@ $router->group('/api/mgr', function($router) use ($modx) {
         new PermissionMiddleware($modx, 'msproduct_save')
     ]);
 
+    $router->group('/products', function($router) use ($modx) {
+        $router->get('/{id}/variants', function($params) use ($modx) {
+            $controller = new \MiniShop3\Controllers\Api\Manager\ProductVariantsController($modx);
+            return $controller->getList($params);
+        });
+        $router->post('/{id}/variants', function($params) use ($modx) {
+            $controller = new \MiniShop3\Controllers\Api\Manager\ProductVariantsController($modx);
+            return $controller->create($params);
+        });
+        $router->put('/{id}/variants/{variantId}', function($params) use ($modx) {
+            $controller = new \MiniShop3\Controllers\Api\Manager\ProductVariantsController($modx);
+            return $controller->update($params);
+        });
+        $router->delete('/{id}/variants/{variantId}', function($params) use ($modx) {
+            $controller = new \MiniShop3\Controllers\Api\Manager\ProductVariantsController($modx);
+            return $controller->delete($params);
+        });
+    }, [
+        new AuthMiddleware($modx, 'mgr'),
+        new PermissionMiddleware($modx, 'msproduct_save')
+    ]);
+
     $router->group('/references', function($router) use ($modx) {
         $router->get('/vendors', function($params) use ($modx) {
             $controller = new \MiniShop3\Controllers\Api\ReferencesController($modx);

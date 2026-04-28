@@ -15,6 +15,7 @@
 
         <aggregate alias="Category" class="MiniShop3\Model\msCategory" local="parent" foreign="id" cardinality="one" owner="foreign"/>
         <composite alias="Data" class="MiniShop3\Model\msProductData" local="id" foreign="id" cardinality="one" owner="local"/>
+        <composite alias="Variants" class="MiniShop3\Model\msProductVariant" local="id" foreign="product_id" cardinality="many" owner="local"/>
         <composite alias="Categories" class="MiniShop3\Model\msCategoryMember" local="id" foreign="product_id" cardinality="many"
                    owner="local"/>
         <composite alias="Options" class="MiniShop3\Model\msProductOption" local="id" foreign="product_id" cardinality="many"
@@ -131,6 +132,30 @@
 
         <aggregate alias="Product" class="MiniShop3\Model\msProduct" local="product_id" foreign="id" cardinality="one" owner="foreign"/>
         <aggregate alias="Option" class="MiniShop3\Model\msOption" local="key" foreign="key" cardinality="one" owner="foreign"/>
+    </object>
+
+
+    <object class="msProductVariant" table="ms3_product_variants" extends="xPDO\Om\xPDOSimpleObject">
+        <field key="product_id" dbtype="int" precision="10" attributes="unsigned" phptype="integer" null="false"/>
+        <field key="name" dbtype="varchar" precision="255" phptype="string" null="false"/>
+        <field key="article" dbtype="varchar" precision="190" phptype="string" null="true"/>
+        <field key="price" dbtype="decimal" precision="12,2" phptype="float" null="false" default="0.00"/>
+        <field key="old_price" dbtype="decimal" precision="12,2" phptype="float" null="true"/>
+        <field key="ext_id" dbtype="varchar" precision="191" phptype="string" null="true"/>
+        <field key="created_at" dbtype="datetime" phptype="datetime" null="false" default="CURRENT_TIMESTAMP"/>
+        <field key="updated_at" dbtype="datetime" phptype="datetime" null="true"/>
+
+        <index alias="idx_product_id" name="idx_product_id" primary="false" unique="false" type="BTREE">
+            <column key="product_id" length="" collation="A" null="false"/>
+        </index>
+        <index alias="idx_article" name="idx_article" primary="false" unique="false" type="BTREE">
+            <column key="article" length="" collation="A" null="true"/>
+        </index>
+        <index alias="idx_ext_id" name="idx_ext_id" primary="false" unique="false" type="BTREE">
+            <column key="ext_id" length="" collation="A" null="true"/>
+        </index>
+
+        <aggregate alias="Product" class="MiniShop3\Model\msProduct" local="product_id" foreign="id" cardinality="one" owner="foreign"/>
     </object>
 
 

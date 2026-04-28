@@ -12,6 +12,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ProductGallery from '../gallery/ProductGallery.vue'
 import ProductDataFields from '../ProductDataFields.vue'
 import ProductOptionsTab from './ProductOptionsTab.vue'
+import ProductVariantsTab from './ProductVariantsTab.vue'
 
 const props = defineProps({
   productId: {
@@ -113,6 +114,14 @@ const tabConfig = computed(() => {
       position: 4,
     })
   }
+
+  tabs.push({
+    key: 'variants',
+    title: _('ms3_tab_product_variants'),
+    type: 'vue',
+    component: 'ProductVariantsTab',
+    position: 5,
+  })
 
   // Add plugin tabs with record injected
   pluginTabs.value.forEach(pluginTab => {
@@ -320,6 +329,11 @@ onBeforeUnmount(() => {
           <!-- Vue component: ProductOptionsTab -->
           <template v-else-if="tab.type === 'vue' && tab.component === 'ProductOptionsTab'">
             <ProductOptionsTab :option-fields="config.option_fields || []" />
+          </template>
+
+          <!-- Vue component: ProductVariantsTab -->
+          <template v-else-if="tab.type === 'vue' && tab.component === 'ProductVariantsTab'">
+            <ProductVariantsTab :product-id="productId" />
           </template>
 
           <!-- ExtJS component container -->
