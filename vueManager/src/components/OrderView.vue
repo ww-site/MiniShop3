@@ -16,13 +16,14 @@ import Textarea from 'primevue/textarea'
 import Toast from 'primevue/toast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 
 import { ORDER_CONTEXT_KEY } from '../composables/orderContext.js'
 import { useOrderFieldHelpers } from '../composables/useOrderFieldHelpers.js'
 import { useOrderFormatters } from '../composables/useOrderFormatters.js'
 import request from '../request.js'
 import { normalizeOrderPluginTab } from '../utils/orderPluginTab.js'
+import { parseRepeaterModelValue, REPEATER_XTYPE } from '../utils/repeaterField.js'
 import OrderAddressTab from './order/OrderAddressTab.vue'
 import OrderHistoryTab from './order/OrderHistoryTab.vue'
 import OrderInfoTab from './order/OrderInfoTab.vue'
@@ -165,6 +166,32 @@ const isDraft = computed(() => {
 // Finalize state
 const finalizing = ref(false)
 
+// Order cost recalculation (#212): baseline delivery/payment after load/save
+const savedBaselineDeliveryId = ref(0)
+const savedBaselinePaymentId = ref(0)
+const recalculatingCost = ref(false)
+/** @type {import('vue').ShallowRef<string[]>} Warning codes from last recalculate API */
+const costRecalcWarnings = shallowRef([])
+const manualDeliveryCost = ref(null)
+
+function syncShippingPaymentBaselineFromOrder() {
+  if (!order.value || isCreateMode.value) {
+    return
+  }
+  savedBaselineDeliveryId.value = Number.parseInt(order.value.delivery_id, 10) || 0
+  savedBaselinePaymentId.value = Number.parseInt(order.value.payment_id, 10) || 0
+}
+
+const hasUnsavedShippingPaymentChanges = computed(() => {
+  if (isCreateMode.value || !order.value) {
+    return false
+  }
+  const d = Number.parseInt(order.value.delivery_id, 10) || 0
+  const p = Number.parseInt(order.value.payment_id, 10) || 0
+
+  return d !== savedBaselineDeliveryId.value || p !== savedBaselinePaymentId.value
+})
+
 /**
  * Group fields by sections
  */
@@ -220,6 +247,21 @@ function groupFieldsBySection(fields, sections) {
 /**
  * Load order data
  */
+/**
+ * Parse repeater extra field values from API (string JSON → array).
+ */
+function hydrateRepeaterExtraFields(fields) {
+  if (!order.value || !Array.isArray(fields)) {
+    return
+  }
+
+  for (const field of fields) {
+    if (field.xtype === REPEATER_XTYPE && field.key) {
+      order.value[field.key] = parseRepeaterModelValue(order.value[field.key])
+    }
+  }
+}
+
 async function loadOrder() {
   if (!orderId.value) {
     toast.add({
@@ -236,6 +278,8 @@ async function loadOrder() {
   try {
     const response = await request.get(`/api/mgr/orders/${orderId.value}`)
     order.value = response
+    syncShippingPaymentBaselineFromOrder()
+    costRecalcWarnings.value = []
 
     await Promise.all([
       loadProducts(),
@@ -247,6 +291,9 @@ async function loadOrder() {
       loadAddressExtraFields(),
       loadOrderCustomer(),
     ])
+
+    hydrateRepeaterExtraFields(orderExtraFields.value)
+    hydrateRepeaterExtraFields(addressExtraFields.value)
   } catch (error) {
     console.error('[OrderView] Error loading order:', error)
     toast.add({
@@ -951,6 +998,70 @@ async function loadLogs() {
 }
 
 /**
+ * Берём поля заказа из ответа пересчёта без служебных ключей breakdown/warnings.
+ * @param {Record<string, unknown>|null|undefined} raw
+ * @returns {{ orderPayload: Record<string, unknown>, warnings: string[] }}
+ */
+function stripRecalculateCostMeta(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { orderPayload: {}, warnings: [] }
+  }
+  const merged = /** @type {Record<string, unknown>} */ ({ ...raw })
+  delete merged.breakdown
+  const w = merged.warnings
+  delete merged.warnings
+  return {
+    orderPayload: merged,
+    warnings: Array.isArray(w) ? w.map(String) : [],
+  }
+}
+
+/**
+ * Пересчитать стоимость заказа (Manager API, #212).
+ * @param {{ mode?: string, manual_delivery_cost?: number }} opts
+ */
+async function recalculateOrderCost(opts = {}) {
+  if (isCreateMode.value || !orderId.value || orderId.value === 'new') {
+    return
+  }
+
+  recalculatingCost.value = true
+  costRecalcWarnings.value = []
+
+  try {
+    const body = {
+      mode: opts.mode ?? 'auto',
+    }
+    if (opts.manual_delivery_cost !== undefined && opts.manual_delivery_cost !== null) {
+      body.manual_delivery_cost = opts.manual_delivery_cost
+    }
+
+    const raw = await request.post(`/api/mgr/orders/${orderId.value}/recalculate-cost`, body)
+    const { orderPayload, warnings } = stripRecalculateCostMeta(raw)
+    order.value = { ...(order.value || {}), ...orderPayload }
+    costRecalcWarnings.value = warnings
+    syncShippingPaymentBaselineFromOrder()
+
+    toast.add({
+      severity: 'success',
+      summary: _('success'),
+      detail: _('order_cost_recalculated'),
+      life: 3000,
+    })
+  } catch (error) {
+    console.error('[OrderView] Error recalculateCost:', error)
+    toast.add({
+      severity: 'error',
+      summary: _('error'),
+      detail: error.message || _('error_saving_data'),
+      life: 5000,
+    })
+  } finally {
+    recalculatingCost.value = false
+  }
+}
+
+/**
  * Save order
  */
 async function saveOrder() {
@@ -994,6 +1105,8 @@ async function saveOrder() {
       detail: _('order_saved'),
       life: 3000,
     })
+
+    syncShippingPaymentBaselineFromOrder()
 
     await loadLogs()
   } catch (error) {
@@ -1572,6 +1685,11 @@ provide(ORDER_CONTEXT_KEY, {
   searchCustomers,
   onCustomerSelect,
   clearCustomer,
+  recalculateOrderCost,
+  recalculatingCost,
+  costRecalcWarnings,
+  manualDeliveryCost,
+  hasUnsavedShippingPaymentChanges,
 })
 
 watch(
@@ -2038,6 +2156,7 @@ onMounted(async () => {
             <OrderInfoTab
               v-if="tab.key === 'info'"
               :order-fields-by-section="orderFieldsBySection"
+              :order-extra-fields="orderExtraFields"
             />
             <OrderProductsTab
               v-else-if="tab.key === 'products'"
@@ -2049,6 +2168,7 @@ onMounted(async () => {
               v-model:selected-customer="selectedCustomer"
               v-model:create-customer-from-data="createCustomerFromData"
               :address-fields-by-section="addressFieldsBySection"
+              :address-extra-fields="addressExtraFields"
             />
             <OrderHistoryTab v-else-if="tab.key === 'history'" :logs="logs" />
             <template v-else-if="tab.kind === 'plugin' && tab.type === 'vue' && tab.component">

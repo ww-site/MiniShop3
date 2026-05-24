@@ -11,7 +11,10 @@ class Response
     protected $statusCode;
     protected $headers = [];
 
-    public function __construct($data, int $statusCode = 200, array $headers = [])
+    /** @var string|null HTTP redirect target (Location) */
+    protected ?string $redirectUrl = null;
+
+    public function __construct($data, int $statusCode = HttpStatus::OK, array $headers = [])
     {
         $this->data = $data;
         $this->statusCode = $statusCode;
@@ -19,9 +22,25 @@ class Response
     }
 
     /**
+     * Redirect response (e.g. email verification in browser; api.php sends Location)
+     */
+    public static function redirect(string $url, int $statusCode = 302): self
+    {
+        $r = new self(null, $statusCode);
+        $r->redirectUrl = $url;
+
+        return $r;
+    }
+
+    public function getRedirectUrl(): ?string
+    {
+        return $this->redirectUrl;
+    }
+
+    /**
      * Create success response
      */
-    public static function success($data = null, string $message = null, int $statusCode = 200): self
+    public static function success(mixed $data = null, ?string $message = null, int $statusCode = HttpStatus::OK): self
     {
         return new self([
             'success' => true,
@@ -33,7 +52,7 @@ class Response
     /**
      * Create error response
      */
-    public static function error(string $message, int $statusCode = 400, $errors = null): self
+    public static function error(string $message, int $statusCode = HttpStatus::BAD_REQUEST, mixed $errors = null): self
     {
         return new self([
             'success' => false,
@@ -58,6 +77,14 @@ class Response
     public function send(): void
     {
         http_response_code($this->statusCode);
+
+        if ($this->redirectUrl !== null) {
+            header('Location: ' . $this->redirectUrl);
+            foreach ($this->headers as $name => $value) {
+                header("{$name}: {$value}");
+            }
+            exit;
+        }
 
         header('Content-Type: application/json; charset=utf-8');
         foreach ($this->headers as $name => $value) {

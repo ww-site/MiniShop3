@@ -109,7 +109,11 @@ class MiniShop3Package
         $this->builder->putVehicle($vehicle);
 
         $this->builder->setPackageAttributes([
-            'changelog' => $this->readDocFile('changelog.txt'),
+            // Only the current release block from changelog goes into transport metadata.
+            // Full history stays in core/components/minishop3/docs/changelog.txt inside
+            // the package. Without trimming, serialized metadata exceeds the TEXT column
+            // limit of modx_transport_packages.metadata on some MODX 3.x installs (#296).
+            'changelog' => $this->readLatestChangelogEntry('changelog.txt'),
             'license' => $this->readDocFile('license.txt'),
             'readme' => $this->readDocFile('readme.txt'),
             'requires' => [
@@ -579,9 +583,22 @@ class MiniShop3Package
     }
 
     /**
-     * @param string $filename
-     * @return string
+     * First release block from docs/changelog.txt for transport metadata (#296).
      */
+    private function readLatestChangelogEntry(string $filename): string
+    {
+        $content = $this->readDocFile($filename);
+        if ($content === '') {
+            return '';
+        }
+
+        if (preg_match('/^## \[[^\]]+\].*?(?=^## \[|\z)/ms', $content, $match)) {
+            return trim($match[0]);
+        }
+
+        return trim($content);
+    }
+
     /**
      * Converts camelCase to snake_case for lexicon keys.
      */

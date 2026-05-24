@@ -23,6 +23,7 @@
 
 use MiniShop3\Router\Middleware\AuthMiddleware;
 use MiniShop3\Router\Middleware\PermissionMiddleware;
+use MiniShop3\Router\HttpStatus;
 use MiniShop3\Router\Response;
 
 $router->group('/api/mgr', function($router) use ($modx) {
@@ -38,7 +39,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
 
     $router->get('/user/info', function() use ($modx) {
         if (!$modx->user || !$modx->user->isAuthenticated('mgr')) {
-            return Response::error('Unauthorized', 401);
+            return Response::error('Unauthorized', HttpStatus::UNAUTHORIZED);
         }
 
         return Response::success([
@@ -85,7 +86,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
             $alias = $params['alias'] ?? '';
 
             if (empty($alias)) {
-                return Response::error('Model alias is required', 400);
+                return Response::error('Model alias is required', HttpStatus::BAD_REQUEST);
             }
 
             try {
@@ -95,7 +96,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 $modelClass = $fieldConfigManager->getModelClassByAlias($alias);
 
                 if (!$modelClass) {
-                    return Response::error("Model alias not found: {$alias}", 404);
+                    return Response::error("Model alias not found: {$alias}", HttpStatus::NOT_FOUND);
                 }
 
                 $fields = $fieldConfigManager->getModelFields($modelClass);
@@ -107,7 +108,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 ]);
             } catch (\Exception $e) {
                 $modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[FieldConfigManager] ' . $e->getMessage());
-                return Response::error('Failed to load model fields: ' . $e->getMessage(), 500);
+                return Response::error('Failed to load model fields: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR);
             }
         });
 
@@ -127,7 +128,6 @@ $router->group('/api/mgr', function($router) use ($modx) {
         new AuthMiddleware($modx, 'mgr'),
         new PermissionMiddleware($modx, 'msproduct_save')
     ]);
-
     $router->group('/products', function($router) use ($modx) {
         $router->get('/{id}/variants', function($params) use ($modx) {
             $controller = new \MiniShop3\Controllers\Api\Manager\ProductVariantsController($modx);
@@ -199,20 +199,20 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 ]);
             } catch (\Exception $e) {
                 $modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[ExtraFields API] ' . $e->getMessage());
-                return Response::error('Failed to load extra fields: ' . $e->getMessage(), 500);
+                return Response::error('Failed to load extra fields: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR);
             }
         });
         $router->get('/{id}', function($params) use ($modx) {
             $id = (int)($params['id'] ?? 0);
 
             if (!$id) {
-                return Response::error('Field ID is required', 400);
+                return Response::error('Field ID is required', HttpStatus::BAD_REQUEST);
             }
 
             $field = $modx->getObject(\MiniShop3\Model\msExtraField::class, $id);
 
             if (!$field) {
-                return Response::error('Field not found', 404);
+                return Response::error('Field not found', HttpStatus::NOT_FOUND);
             }
 
             $data = $field->toArray();
@@ -227,7 +227,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 $data = json_decode(file_get_contents('php://input'), true);
 
                 if (empty($data)) {
-                    return Response::error('Request body is empty', 400);
+                    return Response::error('Request body is empty', HttpStatus::BAD_REQUEST);
                 }
 
                 /** @var \MiniShop3\Services\ExtraFieldsService $service */
@@ -236,7 +236,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 $result = $service->createField($data);
 
                 if (!$result['success']) {
-                    return Response::error($result['message'], 400);
+                    return Response::error($result['message'], HttpStatus::BAD_REQUEST);
                 }
 
                 return Response::success([
@@ -246,21 +246,21 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 ]);
             } catch (\Exception $e) {
                 $modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[ExtraFields API] ' . $e->getMessage());
-                return Response::error('Failed to create field: ' . $e->getMessage(), 500);
+                return Response::error('Failed to create field: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR);
             }
         });
         $router->put('/{id}', function($params) use ($modx) {
             $id = (int)($params['id'] ?? 0);
 
             if (!$id) {
-                return Response::error('Field ID is required', 400);
+                return Response::error('Field ID is required', HttpStatus::BAD_REQUEST);
             }
 
             try {
                 $data = json_decode(file_get_contents('php://input'), true);
 
                 if (empty($data)) {
-                    return Response::error('Request body is empty', 400);
+                    return Response::error('Request body is empty', HttpStatus::BAD_REQUEST);
                 }
 
                 /** @var \MiniShop3\Services\ExtraFieldsService $service */
@@ -269,7 +269,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 $result = $service->updateField($id, $data);
 
                 if (!$result['success']) {
-                    return Response::error($result['message'], 400);
+                    return Response::error($result['message'], HttpStatus::BAD_REQUEST);
                 }
 
                 return Response::success([
@@ -278,14 +278,14 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 ]);
             } catch (\Exception $e) {
                 $modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[ExtraFields API] ' . $e->getMessage());
-                return Response::error('Failed to update field: ' . $e->getMessage(), 500);
+                return Response::error('Failed to update field: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR);
             }
         });
         $router->delete('/{id}', function($params) use ($modx) {
             $id = (int)($params['id'] ?? 0);
 
             if (!$id) {
-                return Response::error('Field ID is required', 400);
+                return Response::error('Field ID is required', HttpStatus::BAD_REQUEST);
             }
 
             try {
@@ -295,7 +295,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 $result = $service->deleteField($id);
 
                 if (!$result['success']) {
-                    return Response::error($result['message'], 400);
+                    return Response::error($result['message'], HttpStatus::BAD_REQUEST);
                 }
 
                 return Response::success([
@@ -304,7 +304,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
                 ]);
             } catch (\Exception $e) {
                 $modx->log(\MODX\Revolution\modX::LOG_LEVEL_ERROR, '[ExtraFields API] ' . $e->getMessage());
-                return Response::error('Failed to delete field: ' . $e->getMessage(), 500);
+                return Response::error('Failed to delete field: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR);
             }
         });
 
@@ -643,10 +643,7 @@ $router->group('/api/mgr', function($router) use ($modx) {
             $allParams = array_merge($_GET, $params);
             return (new \MiniShop3\Controllers\Api\Manager\OptionsController($modx))->getTree($allParams);
         });
-        $router->get('/modcategories', function($params) use ($modx) {
-            $allParams = array_merge($_GET, $params);
-            return (new \MiniShop3\Controllers\Api\Manager\OptionsController($modx))->getModcategories($allParams);
-        });
+        // /options/modcategories removed in #10 — use /option-groups instead.
         $router->get('/suggestions', function($params) use ($modx) {
             $allParams = array_merge($_GET, $params);
             return (new \MiniShop3\Controllers\Api\Manager\OptionsController($modx))->getSuggestions($allParams);
@@ -678,6 +675,40 @@ $router->group('/api/mgr', function($router) use ($modx) {
         });
         $router->delete('/{id}', function($params) use ($modx) {
             return (new \MiniShop3\Controllers\Api\Manager\OptionsController($modx))->delete($params);
+        });
+    }, [
+        new PermissionMiddleware($modx, 'mssetting_save')
+    ]);
+
+    // Option groups (#10) — dedicated grouping model replacing legacy msOption.modcategory_id
+    $router->group('/option-groups', function($router) use ($modx) {
+        $router->put('/positions', function() use ($modx) {
+            $data = json_decode(file_get_contents('php://input'), true) ?: [];
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->updatePositions($data);
+        });
+        $router->delete('/bulk', function() use ($modx) {
+            $data = json_decode(file_get_contents('php://input'), true) ?: [];
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->bulkDelete($data);
+        });
+
+        $router->get('', function($params) use ($modx) {
+            $allParams = array_merge($_GET, $params);
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->getList($allParams);
+        });
+        $router->post('', function() use ($modx) {
+            $data = json_decode(file_get_contents('php://input'), true) ?: [];
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->create($data);
+        });
+        $router->get('/{id}', function($params) use ($modx) {
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->get($params);
+        });
+        $router->put('/{id}', function($params) use ($modx) {
+            $data = json_decode(file_get_contents('php://input'), true) ?: [];
+            $data['id'] = $params['id'] ?? null;
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->update($data);
+        });
+        $router->delete('/{id}', function($params) use ($modx) {
+            return (new \MiniShop3\Controllers\Api\Manager\OptionGroupsController($modx))->delete($params);
         });
     }, [
         new PermissionMiddleware($modx, 'mssetting_save')
@@ -856,6 +887,14 @@ $router->group('/api/mgr', function($router) use ($modx) {
 
             $controller = new \MiniShop3\Controllers\Api\Manager\OrdersController($modx);
             return $controller->finalize($allParams);
+        });
+        $router->post('/{id}/recalculate-cost', function($params) use ($modx) {
+            $input = file_get_contents('php://input');
+            $data = json_decode($input, true) ?: [];
+            $allParams = array_merge($params, $data);
+
+            $controller = new \MiniShop3\Controllers\Api\Manager\OrdersController($modx);
+            return $controller->recalculateCost($allParams);
         });
         $router->get('/{id}', function($params) use ($modx) {
             $controller = new \MiniShop3\Controllers\Api\Manager\OrdersController($modx);

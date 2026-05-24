@@ -4,7 +4,9 @@ namespace MiniShop3\Controllers\Api\Manager;
 
 use MiniShop3\Model\msDelivery;
 use MiniShop3\Model\msDeliveryMember;
+use MiniShop3\Router\HttpStatus;
 use MiniShop3\Router\Response;
+use MiniShop3\Utils\PriceAdjustment;
 use MODX\Revolution\modX;
 
 /**
@@ -89,13 +91,13 @@ class DeliveriesController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Delivery ID is required', 400)->getData();
+            return Response::error('Delivery ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $delivery = $this->modx->getObject(msDelivery::class, $id);
 
         if (!$delivery) {
-            return Response::error('Delivery not found', 404)->getData();
+            return Response::error('Delivery not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         $data = $this->formatDelivery($delivery);
@@ -120,7 +122,7 @@ class DeliveriesController
     public function create(array $data = []): array
     {
         if (empty($data['name'])) {
-            return Response::error('Delivery name is required', 400)->getData();
+            return Response::error('Delivery name is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $delivery = $this->modx->newObject(msDelivery::class);
@@ -130,8 +132,8 @@ class DeliveriesController
                           'validation_rules', 'free_delivery_amount'];
 
         foreach ($allowedFields as $field) {
-            if (isset($data[$field])) {
-                $delivery->set($field, $data[$field]);
+            if (array_key_exists($field, $data)) {
+                $delivery->set($field, $this->prepareFieldValue($field, $data[$field]));
             }
         }
 
@@ -146,7 +148,7 @@ class DeliveriesController
         }
 
         if (!$delivery->save()) {
-            return Response::error('Failed to create delivery', 500)->getData();
+            return Response::error('Failed to create delivery', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // Handle payments assignment
@@ -169,13 +171,13 @@ class DeliveriesController
         $id = (int)($data['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Delivery ID is required', 400)->getData();
+            return Response::error('Delivery ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $delivery = $this->modx->getObject(msDelivery::class, $id);
 
         if (!$delivery) {
-            return Response::error('Delivery not found', 404)->getData();
+            return Response::error('Delivery not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         $allowedFields = ['name', 'description', 'price', 'weight_price', 'distance_price',
@@ -183,13 +185,13 @@ class DeliveriesController
                           'validation_rules', 'free_delivery_amount'];
 
         foreach ($allowedFields as $field) {
-            if (isset($data[$field])) {
-                $delivery->set($field, $data[$field]);
+            if (array_key_exists($field, $data)) {
+                $delivery->set($field, $this->prepareFieldValue($field, $data[$field]));
             }
         }
 
         if (!$delivery->save()) {
-            return Response::error('Failed to save delivery', 500)->getData();
+            return Response::error('Failed to save delivery', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // Handle payments assignment
@@ -212,13 +214,13 @@ class DeliveriesController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Delivery ID is required', 400)->getData();
+            return Response::error('Delivery ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $delivery = $this->modx->getObject(msDelivery::class, $id);
 
         if (!$delivery) {
-            return Response::error('Delivery not found', 404)->getData();
+            return Response::error('Delivery not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Delete related payment members
@@ -227,7 +229,7 @@ class DeliveriesController
         }
 
         if (!$delivery->remove()) {
-            return Response::error('Failed to delete delivery', 500)->getData();
+            return Response::error('Failed to delete delivery', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([], 'Delivery deleted successfully')->getData();
@@ -245,7 +247,7 @@ class DeliveriesController
         $ids = $data['ids'] ?? [];
 
         if (empty($ids) || !is_array($ids)) {
-            return Response::error('Delivery IDs array is required for sorting', 400)->getData();
+            return Response::error('Delivery IDs array is required for sorting', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $position = 0;
@@ -276,7 +278,7 @@ class DeliveriesController
         $ids = $data['ids'] ?? [];
 
         if (empty($ids) || !is_array($ids)) {
-            return Response::error('Delivery IDs array is required', 400)->getData();
+            return Response::error('Delivery IDs array is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $ids = array_filter(array_map('intval', $ids), function ($id) {
@@ -284,7 +286,7 @@ class DeliveriesController
         });
 
         if (empty($ids)) {
-            return Response::error('No valid delivery IDs provided', 400)->getData();
+            return Response::error('No valid delivery IDs provided', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $deleted = 0;
@@ -311,7 +313,7 @@ class DeliveriesController
         }
 
         if ($deleted === 0) {
-            return Response::error('Failed to delete deliveries', 500)->getData();
+            return Response::error('Failed to delete deliveries', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([
@@ -332,7 +334,7 @@ class DeliveriesController
         $positions = $data['positions'] ?? [];
 
         if (empty($positions) || !is_array($positions)) {
-            return Response::error('Positions array is required', 400)->getData();
+            return Response::error('Positions array is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $updated = 0;
@@ -386,7 +388,7 @@ class DeliveriesController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Delivery ID is required', 400)->getData();
+            return Response::error('Delivery ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $results = [];
@@ -413,7 +415,7 @@ class DeliveriesController
         $paymentId = (int)($data['payment_id'] ?? 0);
 
         if (!$deliveryId || !$paymentId) {
-            return Response::error('Delivery ID and Payment ID are required', 400)->getData();
+            return Response::error('Delivery ID and Payment ID are required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Check if relationship already exists
@@ -431,7 +433,7 @@ class DeliveriesController
         $member->set('payment_id', $paymentId);
 
         if (!$member->save()) {
-            return Response::error('Failed to add payment to delivery', 500)->getData();
+            return Response::error('Failed to add payment to delivery', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([], 'Payment added to delivery')->getData();
@@ -450,7 +452,7 @@ class DeliveriesController
         $paymentId = (int)($params['payment_id'] ?? 0);
 
         if (!$deliveryId || !$paymentId) {
-            return Response::error('Delivery ID and Payment ID are required', 400)->getData();
+            return Response::error('Delivery ID and Payment ID are required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $member = $this->modx->getObject(msDeliveryMember::class, [
@@ -459,11 +461,11 @@ class DeliveriesController
         ]);
 
         if (!$member) {
-            return Response::error('Payment link not found', 404)->getData();
+            return Response::error('Payment link not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         if (!$member->remove()) {
-            return Response::error('Failed to remove payment from delivery', 500)->getData();
+            return Response::error('Failed to remove payment from delivery', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([], 'Payment removed from delivery')->getData();
@@ -489,5 +491,10 @@ class DeliveriesController
             $member->set('payment_id', (int)$paymentId);
             $member->save();
         }
+    }
+
+    protected function prepareFieldValue(string $field, $value)
+    {
+        return $field === 'price' ? PriceAdjustment::normalize($value) : $value;
     }
 }

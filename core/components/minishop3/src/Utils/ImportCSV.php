@@ -120,11 +120,19 @@ class ImportCSV
             }
         }
 
-        // Fire before import event
+        // Fire before import event.
+        //
+        // Two propagation paths supported:
+        //   1) by-ref mutation of $this->params in the plugin scope — preserved
+        //      for plugins that mutate $scriptProperties['params'] directly.
+        //   2) $modx->event->returnedValues['params'] — explicit channel from
+        //      #219/#245 for plugins that prefer the returned-values contract.
+        $this->clearEventReturnedValues();
         $eventResult = $this->modx->invokeEvent('msOnBeforeImport', [
             'file' => $this->params['file'],
             'params' => &$this->params,
         ]);
+        $this->params = $this->applyReturnedArray($this->params, $this->getEventReturnedValues(), 'params');
         if ($this->isEventCancelled($eventResult)) {
             $error = $this->modx->lexicon('ms3_utilities_import_cancelled');
             return $this->ms3->utils->error($error);
@@ -333,6 +341,12 @@ class ImportCSV
                 continue;
             }
 
+            // MS2 compatibility: remains -> stock
+            if ($v === 'remains') {
+                $data['stock'] = $value;
+                continue;
+            }
+
             // Handle multiple values for same field
             if (isset($data[$v]) && !is_array($data[$v])) {
                 $data[$v] = [$data[$v], $value];
@@ -343,7 +357,16 @@ class ImportCSV
             }
         }
 
-        // Fire event to allow modification of row data
+        // Fire event to allow modification of row data.
+        //
+        // Two propagation paths supported:
+        //   1) by-ref mutation of $data/$tvData/$optionData/$gallery in the
+        //      plugin scope — preserved for plugins that mutate $scriptProperties
+        //      directly (long-standing extension contract).
+        //   2) $modx->event->returnedValues['data'|'tvData'|'optionData'|'gallery']
+        //      — explicit channel from #219/#245 for plugins that prefer the
+        //      returned-values contract.
+        $this->clearEventReturnedValues();
         $eventResult = $this->modx->invokeEvent('msOnImportRow', [
             'row' => $this->rows,
             'csv' => $csv,
@@ -352,6 +375,11 @@ class ImportCSV
             'optionData' => &$optionData,
             'gallery' => &$gallery,
         ]);
+        $returnedValues = $this->getEventReturnedValues();
+        $data = $this->applyReturnedArray($data, $returnedValues, 'data');
+        $tvData = $this->applyReturnedArray($tvData, $returnedValues, 'tvData');
+        $optionData = $this->applyReturnedArray($optionData, $returnedValues, 'optionData');
+        $gallery = $this->applyReturnedArray($gallery, $returnedValues, 'gallery');
         if ($this->isEventCancelled($eventResult)) {
             $this->skipped++;
             return true;
@@ -658,6 +686,32 @@ class ImportCSV
             }
         }
         return false;
+    }
+
+    private function clearEventReturnedValues(): void
+    {
+        if (isset($this->modx->event->returnedValues)) {
+            $this->modx->event->returnedValues = null;
+        }
+    }
+
+    private function getEventReturnedValues(): array
+    {
+        return isset($this->modx->event->returnedValues) && is_array($this->modx->event->returnedValues)
+            ? $this->modx->event->returnedValues
+            : [];
+    }
+
+    private function applyReturnedArray(array $current, array $returnedValues, string $key): array
+    {
+        if (!isset($returnedValues[$key]) || !is_array($returnedValues[$key])) {
+            return $current;
+        }
+
+        // Lists are complete replacements; associative arrays may patch existing keys.
+        return array_is_list($returnedValues[$key])
+            ? $returnedValues[$key]
+            : array_replace($current, $returnedValues[$key]);
     }
 
     /**

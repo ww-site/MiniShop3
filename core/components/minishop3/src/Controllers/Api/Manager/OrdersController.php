@@ -11,11 +11,15 @@ use MiniShop3\Model\msOrderAddress;
 use MiniShop3\Model\msOrderLog;
 use MiniShop3\Model\msOrderStatus;
 use MiniShop3\Model\msPayment;
+use MiniShop3\Router\HttpStatus;
 use MiniShop3\Router\Response;
+use MiniShop3\Services\ExtraFields\RepeaterFieldService;
 use MiniShop3\Services\CustomerDuplicateChecker;
 use MiniShop3\Services\CustomerFactory;
 use MiniShop3\Services\FilterConfigManager;
+use MiniShop3\Services\Order\ManagerOrderCostRecalculator;
 use MiniShop3\Services\Order\OrderLogService;
+use MiniShop3\Services\Order\OrderService;
 use MiniShop3\Services\Order\OrderStatusService;
 use MiniShop3\Utils\Utils;
 use MODX\Revolution\modSystemEvent;
@@ -275,15 +279,104 @@ class OrdersController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $order = $this->modx->getObject(msOrder::class, $id);
 
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
+        return Response::success($this->buildOrderPayloadFromModel($order))->getData();
+    }
+
+    /**
+     * Пересчитать стоимость заказа по сохранённым позициям и текущим delivery_id/payment_id.
+     *
+     * POST /api/mgr/orders/{id}/recalculate-cost
+     * Body JSON: mode (auto|manual|force_provider), optional manual_delivery_cost
+     *
+     * Ответ дополняет поля заказа (как GET) ключами breakdown и warnings из пересчёта.
+     */
+    public function recalculateCost(array $params = []): array
+    {
+        $this->modx->lexicon->load('minishop3:default');
+
+        $id = (int)($params['id'] ?? 0);
+        if (!$id) {
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
+        }
+
+        $order = $this->modx->getObject(msOrder::class, $id);
+        if (!$order) {
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
+        }
+
+        /** @var MiniShop3 $ms3 */
+        $ms3 = $this->modx->services->get('ms3');
+
+        $modeIn = strtolower(trim((string)($params['mode'] ?? ManagerOrderCostRecalculator::MODE_AUTO)));
+        $allowedModes = [
+            ManagerOrderCostRecalculator::MODE_AUTO,
+            ManagerOrderCostRecalculator::MODE_MANUAL,
+            ManagerOrderCostRecalculator::MODE_FORCE_PROVIDER,
+        ];
+        if (!in_array($modeIn, $allowedModes, true)) {
+            $modeIn = ManagerOrderCostRecalculator::MODE_AUTO;
+        }
+
+        $options = ['mode' => $modeIn];
+        if (array_key_exists('manual_delivery_cost', $params)) {
+            $options['manual_delivery_cost'] = $params['manual_delivery_cost'];
+        }
+
+        $recalculator = new ManagerOrderCostRecalculator($this->modx, $ms3);
+        $result = $recalculator->recalculate($order, $options);
+
+        if (empty($result['success'])) {
+            return Response::error(
+                $this->lexiconMessageOrKey((string)($result['message'] ?? 'ms3_err_unknown')),
+                HttpStatus::BAD_REQUEST
+            )->getData();
+        }
+
+        $serviceData = is_array($result['data']) ? $result['data'] : [];
+
+        /** @var msOrder|false $fresh */
+        $fresh = $this->modx->getObject(msOrder::class, $id);
+        if (!$fresh instanceof msOrder) {
+            return Response::error('Order not found after recalculation', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
+        }
+
+        $payload = $this->buildOrderPayloadFromModel($fresh);
+        if (!empty($serviceData['breakdown'])) {
+            $payload['breakdown'] = $serviceData['breakdown'];
+        }
+        $payload['warnings'] = $serviceData['warnings'] ?? [];
+
+        $messageKey = 'ms3_order_cost_recalc_success';
+        $message = $this->lexiconMessageOrKey($messageKey);
+        if ($message === $messageKey) {
+            $message = '';
+        }
+
+        return Response::success($payload, $message)->getData();
+    }
+
+    /** Human-readable lexicon entry, or original key when missing/empty translation. */
+    protected function lexiconMessageOrKey(string $key): string
+    {
+        $text = $this->modx->lexicon($key);
+
+        return ($text !== $key && $text !== '') ? $text : $key;
+    }
+
+    /**
+     * Снимок данных заказа для API карточки (как в {@see get()} после загрузки).
+     */
+    protected function buildOrderPayloadFromModel(msOrder $order): array
+    {
         $status = $order->getOne('Status');
         $delivery = $order->getOne('Delivery');
         $payment = $order->getOne('Payment');
@@ -295,24 +388,21 @@ class OrdersController
         $data['delivery_name'] = $delivery ? $delivery->get('name') : '';
         $data['payment_name'] = $payment ? $payment->get('name') : '';
 
-        // Load extra fields for msOrder (stored as real DB columns)
         $orderExtraFields = $this->getExtraFieldKeys('MiniShop3\\Model\\msOrder');
         foreach ($orderExtraFields as $fieldKey) {
             $data[$fieldKey] = $order->get($fieldKey);
         }
 
-        // Merge address fields (excluding conflicting keys like properties)
         $data = $this->mergeAddressIntoOrderData($data, $address);
 
         if ($address) {
-            // Load extra fields for msOrderAddress (stored as real DB columns)
             $addressExtraFields = $this->getExtraFieldKeys('MiniShop3\\Model\\msOrderAddress');
             foreach ($addressExtraFields as $fieldKey) {
                 $data[$fieldKey] = $address->get($fieldKey);
             }
         }
 
-        return Response::success($this->formatOrder($data))->getData();
+        return $this->formatOrder($data);
     }
 
     /**
@@ -327,13 +417,13 @@ class OrdersController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $order = $this->modx->getObject(msOrder::class, $id);
 
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         $addresses = $this->modx->getIterator(msOrderAddress::class, ['order_id' => $id]);
@@ -347,7 +437,7 @@ class OrdersController
         }
 
         if (!$order->remove()) {
-            return Response::error('Failed to delete order', 500)->getData();
+            return Response::error('Failed to delete order', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([], 'Order deleted successfully')->getData();
@@ -365,7 +455,7 @@ class OrdersController
         $ids = $data['ids'] ?? [];
 
         if (empty($ids) || !is_array($ids)) {
-            return Response::error('Order IDs array is required', 400)->getData();
+            return Response::error('Order IDs array is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Sanitize IDs
@@ -374,7 +464,7 @@ class OrdersController
         });
 
         if (empty($ids)) {
-            return Response::error('No valid order IDs provided', 400)->getData();
+            return Response::error('No valid order IDs provided', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $deleted = 0;
@@ -414,7 +504,7 @@ class OrdersController
         }
 
         if ($deleted === 0) {
-            return Response::error('Failed to delete orders', 500)->getData();
+            return Response::error('Failed to delete orders', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         return Response::success([
@@ -495,7 +585,7 @@ class OrdersController
                     modX::LOG_LEVEL_ERROR,
                     "[OrdersController] Failed to create customer: " . $e->getMessage()
                 );
-                return Response::error('Failed to create customer: ' . $e->getMessage(), 500)->getData();
+                return Response::error('Failed to create customer: ' . $e->getMessage(), HttpStatus::INTERNAL_SERVER_ERROR)->getData();
             }
         }
 
@@ -531,12 +621,15 @@ class OrdersController
 
         // Initial costs (will be recalculated after adding products)
         $order->set('cart_cost', 0);
-        $order->set('delivery_cost', (float) ($params['delivery_cost'] ?? 0));
-        $order->set('cost', (float) ($params['delivery_cost'] ?? 0));
+        /** @var OrderService $orderService */
+        $orderService = $this->modx->services->get('ms3_order_service');
+        $deliveryCost = (float) ($params['delivery_cost'] ?? 0);
+        $order->set('delivery_cost', $deliveryCost);
+        $order->set('cost', $orderService->clampComputedTotal(null, 0.0, $deliveryCost, 0.0));
         $order->set('weight', 0);
 
         if (!$order->save()) {
-            return Response::error('Failed to create order', 500)->getData();
+            return Response::error('Failed to create order', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // Create empty address
@@ -601,7 +694,7 @@ class OrdersController
     {
         $orderId = (int) ($params['id'] ?? 0);
         if (!$orderId) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $options = [
@@ -628,13 +721,13 @@ class OrdersController
                 $translatedMessage = $message;
             }
 
-            return Response::error($translatedMessage, 400, $result['data'] ?? [])->getData();
+            return Response::error($translatedMessage, HttpStatus::BAD_REQUEST, $result['data'] ?? [])->getData();
         }
 
         // Reload order with full data
         $order = $this->modx->getObject(msOrder::class, $orderId);
         if (!$order) {
-            return Response::error('Order not found after finalization', 500)->getData();
+            return Response::error('Order not found after finalization', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         $orderData = $order->toArray();
@@ -719,13 +812,13 @@ class OrdersController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $order = $this->modx->getObject(msOrder::class, $id);
 
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Store old values for logging
@@ -749,21 +842,35 @@ class OrdersController
 
         // Handle extra fields for msOrder (stored as real DB columns via Object Extension)
         $orderExtraFields = $this->getExtraFieldKeys('MiniShop3\\Model\\msOrder');
-        foreach ($orderExtraFields as $extraField) {
-            if (array_key_exists($extraField, $params)) {
-                $oldValue = $order->get($extraField);
-                $newValue = $params[$extraField];
-                if ($oldValue != $newValue) {
-                    $changedOrderFields[$extraField] = ['old' => $oldValue, 'new' => $newValue];
-                }
-                $order->set($extraField, $newValue);
+        foreach ($orderExtraFields as $extraFieldKey) {
+            if (!array_key_exists($extraFieldKey, $params)) {
+                continue;
             }
+
+            $normalized = $this->normalizeExtraFieldValue(
+                'MiniShop3\\Model\\msOrder',
+                $extraFieldKey,
+                $params[$extraFieldKey]
+            );
+            if (!$normalized['ok']) {
+                return Response::error(
+                    $normalized['message'],
+                    HttpStatus::UNPROCESSABLE_ENTITY
+                )->getData();
+            }
+
+            $newValue = $normalized['value'];
+            $oldValue = $order->get($extraFieldKey);
+            if ($oldValue != $newValue) {
+                $changedOrderFields[$extraFieldKey] = ['old' => $oldValue, 'new' => $newValue];
+            }
+            $order->set($extraFieldKey, $newValue);
         }
 
         $order->set('updatedon', date('Y-m-d H:i:s'));
 
         if (!$order->save()) {
-            return Response::error('Failed to update order', 500)->getData();
+            return Response::error('Failed to update order', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // Log order field changes (excluding status_id which is logged separately)
@@ -797,15 +904,29 @@ class OrdersController
 
             // Handle extra fields for msOrderAddress (stored as real DB columns via Object Extension)
             $addressExtraFields = $this->getExtraFieldKeys('MiniShop3\\Model\\msOrderAddress');
-            foreach ($addressExtraFields as $extraField) {
-                if (array_key_exists($extraField, $params)) {
-                    $oldValue = $address->get($extraField);
-                    $newValue = $params[$extraField];
-                    if ($oldValue != $newValue) {
-                        $changedAddressFields[$extraField] = ['old' => $oldValue, 'new' => $newValue];
-                    }
-                    $address->set($extraField, $newValue);
+            foreach ($addressExtraFields as $extraFieldKey) {
+                if (!array_key_exists($extraFieldKey, $params)) {
+                    continue;
                 }
+
+                $normalized = $this->normalizeExtraFieldValue(
+                    'MiniShop3\\Model\\msOrderAddress',
+                    $extraFieldKey,
+                    $params[$extraFieldKey]
+                );
+                if (!$normalized['ok']) {
+                    return Response::error(
+                        $normalized['message'],
+                        HttpStatus::UNPROCESSABLE_ENTITY
+                    )->getData();
+                }
+
+                $newValue = $normalized['value'];
+                $oldValue = $address->get($extraFieldKey);
+                if ($oldValue != $newValue) {
+                    $changedAddressFields[$extraFieldKey] = ['old' => $oldValue, 'new' => $newValue];
+                }
+                $address->set($extraFieldKey, $newValue);
             }
 
             $address->save();
@@ -857,7 +978,7 @@ class OrdersController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $c = $this->modx->newQuery(\MiniShop3\Model\msOrderProduct::class);
@@ -890,29 +1011,29 @@ class OrdersController
         $productId = (int)($params['product_id'] ?? 0);
 
         if (!$orderId) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         if (!$productId) {
-            return Response::error('Product ID is required', 400)->getData();
+            return Response::error('Product ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Get the order
         $order = $this->modx->getObject(msOrder::class, $orderId);
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Check order status (should not be final)
         $status = $this->modx->getObject(\MiniShop3\Model\msOrderStatus::class, $order->get('status_id'));
         if ($status && $status->get('final')) {
-            return Response::error('Cannot add products to finalized order', 400)->getData();
+            return Response::error('Cannot add products to finalized order', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Get the product
         $product = $this->modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
         if (!$product) {
-            return Response::error('Product not found', 404)->getData();
+            return Response::error('Product not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Get product data
@@ -966,11 +1087,11 @@ class OrdersController
 
         $response = $this->getMs3Utils()->invokeEvent('msOnBeforeCreateOrderProduct', $eventContext);
         if (!$response['success']) {
-            return Response::error($response['message'], 400)->getData();
+            return Response::error($response['message'], HttpStatus::BAD_REQUEST)->getData();
         }
 
         if (!$orderProduct->save()) {
-            return Response::error('Failed to add product to order', 500)->getData();
+            return Response::error('Failed to add product to order', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // After-event: row already persisted, a plugin error cannot roll it back. Log and continue
@@ -1021,7 +1142,7 @@ class OrdersController
         $productId = (int)($params['product_id'] ?? 0);
 
         if (!$orderId || !$productId) {
-            return Response::error('Order ID and Product ID are required', 400)->getData();
+            return Response::error('Order ID and Product ID are required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Find the order product record
@@ -1031,13 +1152,13 @@ class OrdersController
         ]);
 
         if (!$orderProduct) {
-            return Response::error('Order product not found', 404)->getData();
+            return Response::error('Order product not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Get the order to recalculate totals
         $order = $this->modx->getObject(msOrder::class, $orderId);
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Store old values for logging
@@ -1084,7 +1205,7 @@ class OrdersController
         }
 
         if (!$updated) {
-            return Response::error('No fields to update', 400)->getData();
+            return Response::error('No fields to update', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Recalculate cost
@@ -1108,11 +1229,11 @@ class OrdersController
 
         $response = $this->getMs3Utils()->invokeEvent('msOnBeforeUpdateOrderProduct', $eventContext);
         if (!$response['success']) {
-            return Response::error($response['message'], 400)->getData();
+            return Response::error($response['message'], HttpStatus::BAD_REQUEST)->getData();
         }
 
         if (!$orderProduct->save()) {
-            return Response::error('Failed to update order product', 500)->getData();
+            return Response::error('Failed to update order product', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // After-event: row already persisted, a plugin error cannot roll it back. Log and continue
@@ -1162,7 +1283,7 @@ class OrdersController
         $productId = (int)($params['product_id'] ?? 0);
 
         if (!$orderId || !$productId) {
-            return Response::error('Order ID and Product ID are required', 400)->getData();
+            return Response::error('Order ID and Product ID are required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Find the order product record
@@ -1172,19 +1293,19 @@ class OrdersController
         ]);
 
         if (!$orderProduct) {
-            return Response::error('Order product not found', 404)->getData();
+            return Response::error('Order product not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Get the order to recalculate totals
         $order = $this->modx->getObject(msOrder::class, $orderId);
         if (!$order) {
-            return Response::error('Order not found', 404)->getData();
+            return Response::error('Order not found', HttpStatus::NOT_FOUND)->getData();
         }
 
         // Check if this is the last product
         $productCount = $this->modx->getCount(\MiniShop3\Model\msOrderProduct::class, ['order_id' => $orderId]);
         if ($productCount <= 1) {
-            return Response::error('Cannot delete the last product from order', 400)->getData();
+            return Response::error('Cannot delete the last product from order', HttpStatus::BAD_REQUEST)->getData();
         }
 
         // Store data for logging before removal
@@ -1206,11 +1327,11 @@ class OrdersController
 
         $response = $this->getMs3Utils()->invokeEvent('msOnBeforeRemoveOrderProduct', $eventContext);
         if (!$response['success']) {
-            return Response::error($response['message'], 400)->getData();
+            return Response::error($response['message'], HttpStatus::BAD_REQUEST)->getData();
         }
 
         if (!$orderProduct->remove()) {
-            return Response::error('Failed to delete order product', 500)->getData();
+            return Response::error('Failed to delete order product', HttpStatus::INTERNAL_SERVER_ERROR)->getData();
         }
 
         // After-event: row already removed, a plugin error cannot roll it back. Log and continue
@@ -1266,9 +1387,11 @@ class OrdersController
         $order->set('cart_cost', $cartCost);
         $order->set('weight', $weight);
 
-        // Recalculate total cost (cart + delivery)
-        $deliveryCost = (float)$order->get('delivery_cost');
-        $order->set('cost', $cartCost + $deliveryCost);
+        // Recalculate total cost (cart + delivery; payment deltas are reflected in cost when persisted elsewhere)
+        /** @var OrderService $orderService */
+        $orderService = $this->modx->services->get('ms3_order_service');
+        $deliveryCost = (float) $order->get('delivery_cost');
+        $order->set('cost', $orderService->clampComputedTotal($order, $cartCost, $deliveryCost, 0.0));
 
         $order->save();
     }
@@ -1285,7 +1408,7 @@ class OrdersController
         $id = (int)($params['id'] ?? 0);
 
         if (!$id) {
-            return Response::error('Order ID is required', 400)->getData();
+            return Response::error('Order ID is required', HttpStatus::BAD_REQUEST)->getData();
         }
 
         $c = $this->modx->newQuery(\MiniShop3\Model\msOrderLog::class);
@@ -1567,6 +1690,41 @@ class OrdersController
         }
 
         return $data;
+    }
+
+    /**
+     * @return array{ok: bool, value?: mixed, message?: string}
+     */
+    protected function normalizeExtraFieldValue(string $modelClass, string $fieldKey, mixed $value): array
+    {
+        /** @var msExtraField|null $definition */
+        $definition = $this->modx->getObject(msExtraField::class, [
+            'class' => $modelClass,
+            'key' => $fieldKey,
+            'active' => true,
+        ]);
+
+        if (!$definition || $definition->get('xtype') !== RepeaterFieldService::XTYPE) {
+            return ['ok' => true, 'value' => $value];
+        }
+
+        /** @var RepeaterFieldService $repeaterService */
+        $repeaterService = $this->modx->services->get('ms3_repeater_field');
+        $config = $repeaterService->parseConfig($definition->get('repeater_config'));
+
+        try {
+            return ['ok' => true, 'value' => $repeaterService->processValue($value, $config)];
+        } catch (\InvalidArgumentException $e) {
+            $this->modx->lexicon->load('minishop3:default');
+
+            return [
+                'ok' => false,
+                'message' => $this->modx->lexicon('ms3_repeater_validation_error', [
+                    'field' => $fieldKey,
+                    'error' => $e->getMessage(),
+                ]),
+            ];
+        }
     }
 
     /**

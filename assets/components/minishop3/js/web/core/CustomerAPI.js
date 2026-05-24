@@ -21,7 +21,7 @@ class CustomerAPI {
    *
    * POST /api/v1/customer/add
    *
-   * @param {string} key - Field key (email, phone, fullname, etc.)
+   * @param {string} key - Field key (first_name, last_name, email, phone)
    * @param {string} value - Field value
    * @returns {Promise<Object>}
    *
@@ -158,5 +158,16 @@ class CustomerAPI {
    */
   async cancelOrder (orderId) {
     return this.api.post(`/api/v1/customer/orders/${orderId}/cancel`)
+  }
+
+  /**
+   * Resend email verification (cabinet; requires customer session)
+   *
+   * POST /api/v1/customer/email/resend-verification
+   *
+   * @returns {Promise<Object>}
+   */
+  async resendVerificationEmail () {
+    return this.api.post('/api/v1/customer/email/resend-verification', {})
   }
 }

@@ -160,6 +160,7 @@ $_lang['ms3_vue_xtype_numberfield'] = 'Number Field';
 $_lang['ms3_vue_xtype_textarea'] = 'Text Area';
 $_lang['ms3_vue_xtype_xcheckbox'] = 'Checkbox';
 $_lang['ms3_vue_xtype_combo_select'] = 'Dropdown List';
+$_lang['ms3_vue_xtype_repeater'] = 'Repeater (rows grid)';
 $_lang['ms3_vue_xtype_combo_vendor'] = 'Vendor (combo)';
 $_lang['ms3_vue_xtype_combo_autocomplete'] = 'Autocomplete (combo)';
 $_lang['ms3_vue_xtype_combo_options'] = 'Product Options (chips)';
@@ -168,6 +169,25 @@ $_lang['ms3_vue_xtype_combo_options'] = 'Product Options (chips)';
 $_lang['ms3_vue_select_options_label'] = 'List Options';
 $_lang['ms3_vue_select_options_placeholder'] = "value1==First option\nvalue2==Second option\nvalue3==Third option";
 $_lang['ms3_vue_select_options_help'] = 'Format: value==label (one per line). If label is not specified, the value will be used.';
+
+// Repeater field
+$_lang['ms3_vue_repeater_schema_label'] = 'Repeater schema';
+$_lang['ms3_vue_repeater_schema_help'] = 'Define columns for each row. Order is saved with automatic rank.';
+$_lang['ms3_vue_repeater_columns'] = 'Columns';
+$_lang['ms3_vue_repeater_add_column'] = 'Add column';
+$_lang['ms3_vue_repeater_column_key'] = 'Key';
+$_lang['ms3_vue_repeater_column_label'] = 'Label';
+$_lang['ms3_vue_repeater_required'] = 'Required';
+$_lang['ms3_vue_repeater_rank_field'] = 'Rank field';
+$_lang['ms3_vue_repeater_min_rows'] = 'Min rows';
+$_lang['ms3_vue_repeater_max_rows'] = 'Max rows';
+$_lang['ms3_vue_repeater_unlimited'] = 'Unlimited';
+$_lang['ms3_vue_repeater_sortable'] = 'Drag-and-drop sorting';
+$_lang['ms3_vue_repeater_add_row'] = 'Add row';
+$_lang['ms3_vue_repeater_no_columns'] = 'Configure repeater columns in extra field settings.';
+$_lang['ms3_vue_repeater_drag_hint'] = 'Drag to reorder';
+$_lang['ms3_vue_order_extra_fields'] = 'Additional order fields';
+$_lang['ms3_vue_order_address_extra_fields'] = 'Additional address fields';
 
 // Database types (dbtype)
 $_lang['ms3_vue_dbtype_varchar'] = 'VARCHAR (string)';
@@ -560,6 +580,16 @@ $_lang['select_status'] = 'Select status';
 $_lang['select_delivery'] = 'Select delivery';
 $_lang['select_payment'] = 'Select payment';
 $_lang['order_saved'] = 'Order saved';
+$_lang['order_cost_recalculate'] = 'Recalculate cost';
+$_lang['order_cost_recalculated'] = 'Cost recalculated';
+$_lang['order_cost_recalc_save_first'] = 'Save the order first, then recalculate cost';
+$_lang['order_cost_recalc_shippay_notice'] = 'Delivery or payment changed; totals may be out of date';
+$_lang['order_cost_recalc_delivery_manual_hint'] =
+    'Automatic delivery cost could not be calculated — enter manual delivery cost and apply.';
+$_lang['order_cost_recalc_payment_manual_hint'] =
+    'Automatic payment surcharge was not calculated; total may not include payment commission';
+$_lang['order_cost_recalc_manual_delivery_applied'] = 'Manual delivery cost applied';
+$_lang['order_cost_recalc_apply_manual'] = 'Apply manual delivery';
 $_lang['order_not_found'] = 'Order not found';
 $_lang['product_name'] = 'Name';
 $_lang['product_article'] = 'Article';
@@ -600,6 +630,8 @@ $_lang['ms3_model_field_shown'] = 'Field is visible';
 $_lang['ms3_model_field_hidden'] = 'Field is hidden';
 $_lang['ms3_model_field_order_updated'] = 'Field order updated';
 $_lang['ms3_model_fields_empty'] = 'No fields found. Add your first field.';
+$_lang['ms3_order_tab_info_model_fields_empty_hint'] = 'No order form fields are configured for this tab.';
+$_lang['ms3_order_tab_address_model_fields_empty_hint'] = 'No address form fields are configured for this tab.';
 
 // Model names for dropdown
 $_lang['ms3_model_order'] = 'Order';
@@ -776,10 +808,43 @@ $_lang['delivery_delete_confirm_message'] = 'Are you sure you want to delete del
 $_lang['ms3_delivery'] = 'Delivery';
 $_lang['ms3_settings'] = 'Settings';
 $_lang['ms3_payments'] = 'Payment Methods';
+
+// --- Option groups (#10) ---
+$_lang['ms3_options'] = 'Options';
+$_lang['ms3_option_groups'] = 'Option Groups';
+$_lang['ms3_option_group'] = 'Group';
+$_lang['ms3_option_group_filter'] = 'Filter by group';
+$_lang['ms3_option_group_no_group'] = 'No group';
+$_lang['ms3_option_group_name'] = 'Name';
+$_lang['ms3_option_group_name_placeholder'] = 'e.g. Sizes';
+$_lang['ms3_option_group_name_required'] = 'Group name is required';
+$_lang['ms3_option_group_description'] = 'Description';
+$_lang['ms3_option_group_description_placeholder'] = 'Short description (optional)';
+$_lang['ms3_option_group_options_count'] = 'Options';
+$_lang['ms3_option_group_create'] = 'Create group';
+$_lang['ms3_option_group_edit'] = 'Edit group';
+$_lang['ms3_option_group_created'] = 'Group created';
+$_lang['ms3_option_group_updated'] = 'Group updated';
+$_lang['ms3_option_group_deleted'] = 'Group deleted';
+$_lang['ms3_option_groups_bulk_deleted'] = 'Deleted groups: {count}';
+$_lang['ms3_option_group_save_error'] = 'Failed to save group';
+$_lang['ms3_option_group_delete_error'] = 'Failed to delete group';
+$_lang['ms3_option_group_reorder_error'] = 'Failed to reorder groups';
+$_lang['ms3_option_groups_load_error'] = 'Failed to load option groups';
+$_lang['ms3_option_group_delete_header'] = 'Delete group';
+$_lang['ms3_option_group_delete_confirm'] = 'Delete group? Its options will remain but lose the grouping.';
+$_lang['ms3_option_group_delete_confirm_with_options'] = 'The group has {count} options. Delete it? Options will remain but lose the grouping.';
+$_lang['ms3_option_group_bulk_delete_confirm'] = 'Delete {count} group(s)? Their options will remain but lose the grouping.';
+$_lang['ms3_option_groups_empty'] = 'No groups yet. Create your first group.';
+$_lang['ms3_option_groups_reorder_hint'] = 'Drag by the handle on the left to reorder groups.';
+$_lang['ms3_option_groups_drag_to_reorder'] = 'Drag to reorder';
+
 $_lang['ms3_validation_rules'] = 'Validation Rules';
 $_lang['ms3_order_validation_rules_help'] = 'JSON validation rules for order fields';
 $_lang['ms3_add_cost'] = 'Additional Cost';
-$_lang['ms3_add_cost_help'] = 'Additional delivery cost';
+$_lang['ms3_add_cost_help'] = 'Additional delivery cost. Can be negative, percentages allowed.';
+$_lang['ms3_price_badge_discount'] = 'Discount';
+$_lang['ms3_price_badge_markup'] = 'Markup';
 $_lang['ms3_weight_price_help'] = 'Price per weight unit';
 $_lang['ms3_free_delivery_amount_help'] = 'Order amount for free delivery';
 $_lang['ms3_distance_price'] = 'Distance Price';
@@ -800,7 +865,7 @@ $_lang['payment_logo_placeholder'] = 'Logo URL or file path';
 $_lang['payment_class'] = 'Handler class';
 $_lang['payment_class_placeholder'] = 'Full class name, e.g.: MiniShop3\\Payment\\Cash';
 $_lang['ms3_payment'] = 'Payment';
-$_lang['ms3_payment_add_cost_help'] = 'Additional cost when selecting this payment method';
+$_lang['ms3_payment_add_cost_help'] = 'Additional cost when selecting this payment method. Can be negative, percentages allowed.';
 $_lang['payment_name_required'] = 'Payment method name is required';
 $_lang['payment_created'] = 'Payment method created';
 $_lang['payment_updated'] = 'Payment method updated';

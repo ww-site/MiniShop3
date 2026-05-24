@@ -160,6 +160,7 @@ $_lang['ms3_vue_xtype_numberfield'] = 'Числовое поле';
 $_lang['ms3_vue_xtype_textarea'] = 'Текстовая область';
 $_lang['ms3_vue_xtype_xcheckbox'] = 'Флажок';
 $_lang['ms3_vue_xtype_combo_select'] = 'Выпадающий список';
+$_lang['ms3_vue_xtype_repeater'] = 'Повторитель (таблица строк)';
 $_lang['ms3_vue_xtype_combo_vendor'] = 'Производитель (combo)';
 $_lang['ms3_vue_xtype_combo_autocomplete'] = 'Автодополнение (combo)';
 $_lang['ms3_vue_xtype_combo_options'] = 'Опции товара (chips)';
@@ -168,6 +169,25 @@ $_lang['ms3_vue_xtype_combo_options'] = 'Опции товара (chips)';
 $_lang['ms3_vue_select_options_label'] = 'Варианты списка';
 $_lang['ms3_vue_select_options_placeholder'] = "value1==Первый вариант\nvalue2==Второй вариант\nvalue3==Третий вариант";
 $_lang['ms3_vue_select_options_help'] = 'Формат: значение==подпись (по одному на строку). Если подпись не указана, будет использовано значение.';
+
+// Repeater field
+$_lang['ms3_vue_repeater_schema_label'] = 'Схема повторителя';
+$_lang['ms3_vue_repeater_schema_help'] = 'Определите колонки для каждой строки. Порядок сохраняется с автоматическим rank.';
+$_lang['ms3_vue_repeater_columns'] = 'Колонки';
+$_lang['ms3_vue_repeater_add_column'] = 'Добавить колонку';
+$_lang['ms3_vue_repeater_column_key'] = 'Ключ';
+$_lang['ms3_vue_repeater_column_label'] = 'Подпись';
+$_lang['ms3_vue_repeater_required'] = 'Обязательное';
+$_lang['ms3_vue_repeater_rank_field'] = 'Поле rank';
+$_lang['ms3_vue_repeater_min_rows'] = 'Мин. строк';
+$_lang['ms3_vue_repeater_max_rows'] = 'Макс. строк';
+$_lang['ms3_vue_repeater_unlimited'] = 'Без ограничения';
+$_lang['ms3_vue_repeater_sortable'] = 'Сортировка перетаскиванием';
+$_lang['ms3_vue_repeater_add_row'] = 'Добавить строку';
+$_lang['ms3_vue_repeater_no_columns'] = 'Настройте колонки повторителя в параметрах extra field.';
+$_lang['ms3_vue_repeater_drag_hint'] = 'Перетащите для изменения порядка';
+$_lang['ms3_vue_order_extra_fields'] = 'Дополнительные поля заказа';
+$_lang['ms3_vue_order_address_extra_fields'] = 'Дополнительные поля адреса';
 
 // Типы данных БД (dbtype)
 $_lang['ms3_vue_dbtype_varchar'] = 'VARCHAR (строка)';
@@ -560,6 +580,16 @@ $_lang['select_status'] = 'Выберите статус';
 $_lang['select_delivery'] = 'Выберите способ доставки';
 $_lang['select_payment'] = 'Выберите способ оплаты';
 $_lang['order_saved'] = 'Заказ сохранён';
+$_lang['order_cost_recalculate'] = 'Пересчитать стоимость';
+$_lang['order_cost_recalculated'] = 'Стоимость пересчитана';
+$_lang['order_cost_recalc_save_first'] = 'Сначала сохраните заказ, затем пересчитайте стоимость';
+$_lang['order_cost_recalc_shippay_notice'] = 'Способ доставки или оплаты изменён — стоимость может быть неактуальной';
+$_lang['order_cost_recalc_delivery_manual_hint'] =
+    'Автоматический расчёт доставки не выполнен — укажите стоимость доставки вручную и примените';
+$_lang['order_cost_recalc_payment_manual_hint'] =
+    'Автоматический расчёт оплаты не выполнен — итог может не включать комиссию способа оплаты';
+$_lang['order_cost_recalc_manual_delivery_applied'] = 'Применена ручная стоимость доставки';
+$_lang['order_cost_recalc_apply_manual'] = 'Применить доставку';
 $_lang['order_not_found'] = 'Заказ не найден';
 $_lang['product_name'] = 'Наименование';
 $_lang['product_article'] = 'Артикул';
@@ -600,6 +630,8 @@ $_lang['ms3_model_field_shown'] = 'Поле отображается';
 $_lang['ms3_model_field_hidden'] = 'Поле скрыто';
 $_lang['ms3_model_field_order_updated'] = 'Порядок полей обновлён';
 $_lang['ms3_model_fields_empty'] = 'Поля не найдены. Добавьте первое поле.';
+$_lang['ms3_order_tab_info_model_fields_empty_hint'] = 'Для этой вкладки не настроены поля формы заказа.';
+$_lang['ms3_order_tab_address_model_fields_empty_hint'] = 'Для этой вкладки не настроены поля адреса.';
 
 // Model names for dropdown
 $_lang['ms3_model_order'] = 'Заказ';
@@ -781,10 +813,43 @@ $_lang['delivery_delete_confirm_message'] = 'Вы уверены, что хот�
 $_lang['ms3_delivery'] = 'Доставка';
 $_lang['ms3_settings'] = 'Настройки';
 $_lang['ms3_payments'] = 'Способы оплаты';
+
+// --- Option groups (#10) ---
+$_lang['ms3_options'] = 'Опции';
+$_lang['ms3_option_groups'] = 'Группы опций';
+$_lang['ms3_option_group'] = 'Группа';
+$_lang['ms3_option_group_filter'] = 'Фильтр по группе';
+$_lang['ms3_option_group_no_group'] = 'Без группы';
+$_lang['ms3_option_group_name'] = 'Название';
+$_lang['ms3_option_group_name_placeholder'] = 'Например: Размеры';
+$_lang['ms3_option_group_name_required'] = 'Укажите название группы';
+$_lang['ms3_option_group_description'] = 'Описание';
+$_lang['ms3_option_group_description_placeholder'] = 'Краткое описание (необязательно)';
+$_lang['ms3_option_group_options_count'] = 'Опций';
+$_lang['ms3_option_group_create'] = 'Создать группу';
+$_lang['ms3_option_group_edit'] = 'Редактировать группу';
+$_lang['ms3_option_group_created'] = 'Группа создана';
+$_lang['ms3_option_group_updated'] = 'Группа обновлена';
+$_lang['ms3_option_group_deleted'] = 'Группа удалена';
+$_lang['ms3_option_groups_bulk_deleted'] = 'Удалено групп: {count}';
+$_lang['ms3_option_group_save_error'] = 'Не удалось сохранить группу';
+$_lang['ms3_option_group_delete_error'] = 'Не удалось удалить группу';
+$_lang['ms3_option_group_reorder_error'] = 'Не удалось изменить порядок групп';
+$_lang['ms3_option_groups_load_error'] = 'Не удалось загрузить группы опций';
+$_lang['ms3_option_group_delete_header'] = 'Удаление группы';
+$_lang['ms3_option_group_delete_confirm'] = 'Удалить группу? Опции в ней останутся, но потеряют группировку.';
+$_lang['ms3_option_group_delete_confirm_with_options'] = 'В группе {count} опций. Удалить группу? Опции в ней останутся, но потеряют группировку.';
+$_lang['ms3_option_group_bulk_delete_confirm'] = 'Удалить {count} группы(групп)? Опции в них останутся, но потеряют группировку.';
+$_lang['ms3_option_groups_empty'] = 'Групп нет. Создайте первую группу.';
+$_lang['ms3_option_groups_reorder_hint'] = 'Перетащите за иконку слева, чтобы изменить порядок групп.';
+$_lang['ms3_option_groups_drag_to_reorder'] = 'Перетащите для сортировки';
+
 $_lang['ms3_validation_rules'] = 'Правила валидации';
 $_lang['ms3_order_validation_rules_help'] = 'JSON правила валидации полей заказа';
 $_lang['ms3_add_cost'] = 'Доп. стоимость';
-$_lang['ms3_add_cost_help'] = 'Дополнительная стоимость доставки';
+$_lang['ms3_add_cost_help'] = 'Дополнительная стоимость доставки. Может быть отрицательной, можно указывать проценты.';
+$_lang['ms3_price_badge_discount'] = 'Скидка';
+$_lang['ms3_price_badge_markup'] = 'Наценка';
 $_lang['ms3_weight_price_help'] = 'Цена за единицу веса';
 $_lang['ms3_free_delivery_amount_help'] = 'Сумма заказа для бесплатной доставки';
 $_lang['ms3_distance_price'] = 'Цена за расстояние';
@@ -805,7 +870,7 @@ $_lang['payment_logo_placeholder'] = 'URL логотипа или путь к ф
 $_lang['payment_class'] = 'Класс обработчика';
 $_lang['payment_class_placeholder'] = 'Полное имя класса, например: MiniShop3\\Payment\\Cash';
 $_lang['ms3_payment'] = 'Оплата';
-$_lang['ms3_payment_add_cost_help'] = 'Дополнительная стоимость при выборе этого способа оплаты';
+$_lang['ms3_payment_add_cost_help'] = 'Дополнительная стоимость при выборе этого способа оплаты. Может быть отрицательной, можно указывать проценты.';
 $_lang['payment_name_required'] = 'Укажите название способа оплаты';
 $_lang['payment_created'] = 'Способ оплаты создан';
 $_lang['payment_updated'] = 'Способ оплаты обновлён';
