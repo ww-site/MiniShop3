@@ -180,6 +180,11 @@ $_lang['setting_ms3_email_verification_success_url'] = 'URL редиректа �
 $_lang['setting_ms3_email_verification_success_url_desc'] = 'Используется при переходе по ссылке из письма (параметр html=1). Если пусто — берётся site_url; к URL добавляется параметр ms3_email_verified=1.';
 $_lang['setting_ms3_payment_secret'] = 'Секретный ключ для платежей';
 $_lang['setting_ms3_payment_secret_desc'] = 'Секретный ключ для генерации подписей платежных уведомлений. Рекомендуется установить уникальное значение для повышения безопасности.';
+$_lang['setting_ms3_yookassa_shop_id'] = 'ЮKassa: Shop ID';
+$_lang['setting_ms3_yookassa_shop_id_desc'] = 'Идентификатор магазина (shopId) из личного кабинета ЮKassa.';
+$_lang['setting_ms3_yookassa_secret_key'] = 'ЮKassa: секретный ключ';
+$_lang['setting_ms3_yookassa_secret_key_desc'] = 'Секретный ключ API ЮKassa. Используется для создания платежей и проверки webhook.';
+$_lang['area_ms3_payment'] = 'Оплата';
 
 // Currency and Formatting Settings
 $_lang['setting_ms3_currency_symbol'] = 'Символ валюты';

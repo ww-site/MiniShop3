@@ -251,6 +251,7 @@ class OrdersController
         }
 
         $c->prepare();
+        $this->modx->log(1, print_r($c->toSQL(), true));
         $rows = $c->stmt->execute() ? $c->stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
 
         $results = [];

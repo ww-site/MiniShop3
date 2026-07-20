@@ -424,6 +424,16 @@ return [
         'xtype' => 'textfield',
         'area' => 'ms3_security',
     ],
+    'ms3_yookassa_shop_id' => [
+        'value' => '',
+        'xtype' => 'textfield',
+        'area' => 'ms3_payment',
+    ],
+    'ms3_yookassa_secret_key' => [
+        'value' => '',
+        'xtype' => 'textfield',
+        'area' => 'ms3_payment',
+    ],
     'ms3_snippet_token_secret' => [
         'value' => '', // Генерируется автоматически при первом запуске
         'xtype' => 'textfield',

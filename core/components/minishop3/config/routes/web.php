@@ -300,4 +300,10 @@ $router->group('/api/v1', function($router) use ($modx, $tokenMiddleware) {
         ]);
     });
 
+    // YooKassa webhook — public (no MS3 token); gateway authenticates via API verify in receive()
+    $router->post('/payment/yookassa/webhook', function($params) use ($modx) {
+        $controller = new \MiniShop3\Controllers\Api\Web\YooKassaWebhookController($modx);
+        return $controller->handle($params);
+    });
+
 }, [$corsMiddleware, $rateLimitMiddleware, $serviceCheckMiddleware]);

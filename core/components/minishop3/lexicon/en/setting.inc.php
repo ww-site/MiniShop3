@@ -180,6 +180,11 @@ $_lang['setting_ms3_email_verification_success_url'] = 'Redirect URL after succe
 $_lang['setting_ms3_email_verification_success_url_desc'] = 'Used when the user opens the verification link from email (html=1). If empty, site_url is used; the query parameter ms3_email_verified=1 is appended.';
 $_lang['setting_ms3_payment_secret'] = 'Payment secret key';
 $_lang['setting_ms3_payment_secret_desc'] = 'Secret key for generating payment notification signatures. Recommended to set a unique value for improved security.';
+$_lang['setting_ms3_yookassa_shop_id'] = 'YooKassa: Shop ID';
+$_lang['setting_ms3_yookassa_shop_id_desc'] = 'Shop ID from the YooKassa merchant cabinet.';
+$_lang['setting_ms3_yookassa_secret_key'] = 'YooKassa: secret key';
+$_lang['setting_ms3_yookassa_secret_key_desc'] = 'YooKassa API secret key. Used to create payments and verify webhooks.';
+$_lang['area_ms3_payment'] = 'Payment';
 
 // Currency and Formatting Settings
 $_lang['setting_ms3_currency_symbol'] = 'Currency symbol';

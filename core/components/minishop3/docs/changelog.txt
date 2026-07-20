@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.21-beta]
+
+### Added
+- YooKassa payment provider (`MiniShop3\Controllers\Payment\YooKassaPayment`): create payment via HTTP API v3, redirect to confirmation URL, webhook `POST /api/v1/payment/yookassa/webhook` updates order status (paid/canceled) via `OrderStatusService`.
+- System settings `ms3_yookassa_shop_id`, `ms3_yookassa_secret_key` and `minishop3:payment` lexicon (ru/en).
+
+### Fixed
+- `config/routes/manager.php`: closed missing `/products` route group after product variants routes (parse error on unexpected EOF).
+- `_build/build.php`: restored `readLatestChangelogEntry()` so transport metadata uses only the latest changelog block (#296).
+
 ## [1.11.1-beta1]
 
 ### Fixed
