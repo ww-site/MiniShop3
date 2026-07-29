@@ -20,7 +20,7 @@ use xPDO\xPDO;
 
 class MiniShop3
 {
-    public $version = '1.11.22-beta';
+    public $version = '1.11.23-beta';
 
     /** @var modX $modx */
     public $modx;

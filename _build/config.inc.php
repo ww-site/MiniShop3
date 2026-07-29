@@ -12,7 +12,7 @@ return [
     'name' => 'MiniShop3',
     'name_lower' => 'minishop3',
     'name_short' => 'ms3',
-    'version' => '1.11.22',
+    'version' => '1.11.23',
     'release' => 'beta',
     // Install package to site right after build
     'install' => true,

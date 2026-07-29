@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.23-beta]
+
+### Added
+- Product field `min_count` on `msProductData` / `ms3_products` (migration + product fields UI + lexicon): `0`/`null` = no limit; `> 0` = minimum starting quantity when adding to cart.
+- Cart backend (`Cart::add` / `Cart::change`): first add raises count to `min_count`; later steps are +1; quantity below `min_count` removes the line.
+- Default storefront chunks (`ms3_products_row`, `ms3_cart`, `ms3_minicart`) and `QuantityUI` / `ProductCardUI` pass `data-min-count` for UI alignment with server rules.
+
 ## [1.11.22-beta]
 
 ### Improved

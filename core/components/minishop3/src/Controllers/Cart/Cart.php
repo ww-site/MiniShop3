@@ -171,13 +171,22 @@ class Cart
         $count = (int)$count;
         $options = $this->itemManager->normalizeOptions($options);
 
-        if (!$this->itemManager->validateCount($count)) {
-            return $this->error('ms3_cart_add_err_count', $this->getStatus(), ['count' => $count]);
-        }
-
         $product = $this->itemManager->validateProduct($id);
         if (!$product) {
             return $this->error('ms3_cart_add_err_nf', $this->getStatus());
+        }
+
+        $minCount = $this->resolveProductMinCount($product);
+        if ($minCount > 0) {
+            $probeKey = $this->itemManager->generateProductKey($product->toArray(), $options);
+            $isFirstAdd = !isset($this->cart[$probeKey]);
+            if ($isFirstAdd && $count < $minCount) {
+                $count = $minCount;
+            }
+        }
+
+        if (!$this->itemManager->validateCount($count)) {
+            return $this->error('ms3_cart_add_err_count', $this->getStatus(), ['count' => $count]);
         }
 
         $response = $this->invokeEvent('msOnBeforeAddToCart', [
@@ -259,6 +268,12 @@ class Cart
         $count = (int)$count;
 
         if ($count <= 0) {
+            return $this->remove($productKey);
+        }
+
+        $productId = (int)($this->cart[$productKey]['product_id'] ?? 0);
+        $minCount = $this->resolveProductMinCountById($productId);
+        if ($minCount > 0 && $count < $minCount) {
             return $this->remove($productKey);
         }
 
@@ -647,5 +662,27 @@ class Cart
     {
         $params['controller'] = $this;
         return $this->ms3->utils->invokeEvent($eventName, $params);
+    }
+
+    protected function resolveProductMinCountById(int $productId): int
+    {
+        if ($productId <= 0) {
+            return 0;
+        }
+
+        /** @var \MiniShop3\Model\msProduct|null $product */
+        $product = $this->modx->getObject(\MiniShop3\Model\msProduct::class, [
+            'id' => $productId,
+            'class_key' => \MiniShop3\Model\msProduct::class,
+        ]);
+
+        return $product ? $this->resolveProductMinCount($product) : 0;
+    }
+
+    protected function resolveProductMinCount(\MiniShop3\Model\msProduct $product): int
+    {
+        $raw = $product->get('min_count');
+        $value = is_numeric($raw) ? (int)$raw : 0;
+        return max(0, $value);
     }
 }
