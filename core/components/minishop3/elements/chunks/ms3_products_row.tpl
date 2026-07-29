@@ -147,9 +147,9 @@
                 </div>
 
                 {* Форма добавления в корзину (показывается когда товара НЕТ в корзине) *}
-                <form method="post" class="ms3_form ms3-add-to-cart position-relative" data-cart-state="add" data-ms3-form>
+                <form method="post" class="ms3_form ms3-add-to-cart position-relative" data-cart-state="add" data-ms3-form data-min-count="{if $min_count > 0}{$min_count}{else}0{/if}">
                     <input type="hidden" name="id" value="{$id}">
-                    <input type="hidden" name="count" value="1">
+                    <input type="hidden" name="count" value="{if $min_count > 0}{$min_count}{else}1{/if}">
                     <input type="hidden" name="options" value="[]">
                     <input type="hidden" name="ms3_action" value="cart/add">
 
@@ -164,7 +164,7 @@
                 </form>
 
                 {* Форма изменения количества (показывается когда товар ЕСТЬ в корзине) *}
-                <form method="post" class="ms3_form ms3-cart-controls position-relative" data-cart-state="change" data-ms3-form>
+                <form method="post" class="ms3_form ms3-cart-controls position-relative" data-cart-state="change" data-ms3-form data-min-count="{if $min_count > 0}{$min_count}{else}0{/if}">
                     <input type="hidden" name="product_key" value="">
                     <input type="hidden" name="ms3_action" value="cart/change">
 
@@ -173,7 +173,7 @@
                             <button class="btn btn-outline-primary qty-btn dec-qty" type="button" data-ms3-qty="dec">
                                 −
                             </button>
-                            <input type="number" name="count" value="1" min="0"
+                            <input type="number" name="count" value="{if $min_count > 0}{$min_count}{else}1{/if}" min="0" data-min-count="{if $min_count > 0}{$min_count}{else}0{/if}"
                                    class="form-control form-control-sm qty-input text-center border-primary" data-ms3-qty="input">
                             <button class="btn btn-outline-primary qty-btn inc-qty" type="button" data-ms3-qty="inc">
                                 +

@@ -167,6 +167,12 @@ class ProductCardUI {
       // Update quantity input
       const countInput = changeForm.querySelector(this.selectors.qtyInput)
       if (countInput) {
+        const minCount = parseInt(addForm.dataset.minCount || changeForm.dataset.minCount || '0') || 0
+        if (minCount > 0) {
+          countInput.dataset.minCount = String(minCount)
+        } else {
+          delete countInput.dataset.minCount
+        }
         countInput.value = this.cartState[productId].totalCount
       }
 

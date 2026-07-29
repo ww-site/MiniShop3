@@ -100,7 +100,6 @@ class QuantityUI {
 
     const isInc = e.target.matches(quantityIncreaseSelector)
     const isDec = e.target.matches(quantityDecreaseSelector)
-
     if (isInc) qty++
     if (isDec) qty--
 
@@ -119,7 +118,7 @@ class QuantityUI {
     const form = e.target.closest(this.selectors.form)
     if (!form) return
 
-    const qty = Math.max(0, parseInt(e.target.value) || 0)
+    let qty = Math.max(0, parseInt(e.target.value) || 0)
     e.target.value = qty
 
     await this.updateQuantity(form, qty)
@@ -153,7 +152,9 @@ class QuantityUI {
       let response
       const renderTokens = this.getRenderTokens()
 
-      if (count <= 0) {
+      const minCount = this.getMinCount(form)
+
+      if (count <= 0 || (minCount > 0 && count < minCount)) {
         // Remove from cart
         response = await this.cart.remove(productKey, renderTokens)
       } else {
@@ -261,5 +262,25 @@ class QuantityUI {
     document.dispatchEvent(new CustomEvent('ms3:cart:updated', {
       detail: data
     }))
+  }
+
+  /**
+   * Resolve product minimum quantity for a form.
+   *
+   * Priority:
+   * 1) input[data-min-count]
+   * 2) form[data-min-count]
+   * 3) 0 (unlimited)
+   *
+   * @param {HTMLFormElement} form
+   * @param {HTMLInputElement|null} input
+   * @returns {number}
+   */
+  getMinCount (form, input = null) {
+    const inputValue = input?.dataset?.minCount
+    const formValue = form?.dataset?.minCount
+    const raw = inputValue ?? formValue ?? '0'
+    const value = parseInt(raw)
+    return Number.isFinite(value) && value > 0 ? value : 0
   }
 }

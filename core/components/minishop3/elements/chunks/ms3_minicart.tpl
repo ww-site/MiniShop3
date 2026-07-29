@@ -32,7 +32,7 @@
                                 <div class="col-12 col-md-6">
                                     <div class="mt-2 d-flex justify-content-around justify-content-md-start gap-4">
                                         <div class="d-flex flex-column justify-content-start align-items-start">
-                                            <form method="post" class="ms3_form" data-ms3-form>
+                                            <form method="post" class="ms3_form" data-ms3-form data-min-count="{if $product.min_count > 0}{$product.min_count}{else}0{/if}">
                                                 <input type="hidden" name="product_key" value="{$product.product_key}"/>
                                                 <input type="hidden" name="ms3_action" value="cart/change"/>
 
@@ -40,7 +40,7 @@
                                                     <button class="btn btn-primary qty-btn dec-qty" type="button" data-ms3-qty="dec">
                                                         -
                                                     </button>
-                                                    <input class="form-control qty-input ms3-cart-qty-input" type="number" name="count" value="{$product.count}" min="0" data-ms3-qty="input">
+                                                    <input class="form-control qty-input ms3-cart-qty-input" type="number" name="count" value="{$product.count}" min="0" data-ms3-qty="input" data-min-count="{if $product.min_count > 0}{$product.min_count}{else}0{/if}">
                                                     <button class="btn btn-primary qty-btn inc-qty" type="button" data-ms3-qty="inc">
                                                         +
                                                     </button>
