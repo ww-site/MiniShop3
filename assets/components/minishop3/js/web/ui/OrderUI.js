@@ -242,11 +242,18 @@ class OrderUI {
       }
 
       if (!response.success && response.message) {
-        this.message.error(response.message)
+        const fieldErrors = this.getErrorFields(response)
+        let message = response.message
 
-        if (response.errors && Array.isArray(response.errors)) {
-          this.highlightErrors(response.errors)
+        if (fieldErrors.length) {
+          this.highlightErrors(fieldErrors)
+          const labels = this.resolveErrorLabels(fieldErrors)
+          if (labels.length) {
+            message = `${response.message}:\n• ${labels.join('\n• ')}`
+          }
         }
+
+        this.message.error(message)
       }
 
       return response
@@ -328,5 +335,101 @@ class OrderUI {
         }
       })
     })
+  }
+
+  /**
+   * Extract field names from submit error response
+   *
+   * @param {Object} response
+   * @returns {string[]}
+   */
+  getErrorFields (response) {
+    if (Array.isArray(response.errors)) {
+      return response.errors.filter(Boolean).map(String)
+    }
+
+    if (Array.isArray(response.data)) {
+      return response.data.filter(Boolean).map(String)
+    }
+
+    return []
+  }
+
+  /**
+   * Resolve human-readable labels for error fields from the form
+   *
+   * @param {string[]} fieldNames
+   * @returns {string[]}
+   */
+  resolveErrorLabels (fieldNames) {
+    const labels = []
+
+    fieldNames.forEach(fieldName => {
+      const field = this.findOrderField(fieldName)
+      const label = field ? this.getFieldLabel(field) : ''
+      if (label) {
+        labels.push(label)
+      }
+    })
+
+    return labels
+  }
+
+  /**
+   * Find order form field by name
+   *
+   * @param {string} fieldName
+   * @returns {HTMLElement|null}
+   */
+  findOrderField (fieldName) {
+    const forms = document.querySelectorAll(this.selectors.formOrder || '[data-ms3-form="order"]')
+    const scopes = forms.length ? forms : [document]
+    const names = [fieldName, `address_${fieldName}`, `order_${fieldName}`]
+
+    for (const scope of scopes) {
+      for (const name of names) {
+        const field = scope.querySelector(`[name="${name}"]`)
+        if (field) {
+          return field
+        }
+      }
+    }
+
+    return null
+  }
+
+  /**
+   * Get visible label text for a field (label, placeholder, aria-label)
+   *
+   * @param {HTMLElement} field
+   * @returns {string}
+   */
+  getFieldLabel (field) {
+    if (field.id) {
+      const forLabel = document.querySelector(`label[for="${CSS.escape(field.id)}"]`)
+      if (forLabel) {
+        const text = forLabel.textContent.replace(/\s+/g, ' ').trim()
+        if (text) return text
+      }
+    }
+
+    const wrapLabel = field.closest('label')
+    if (wrapLabel) {
+      const clone = wrapLabel.cloneNode(true)
+      clone.querySelectorAll('input, select, textarea').forEach(el => el.remove())
+      const text = clone.textContent.replace(/\s+/g, ' ').trim()
+      if (text) return text
+    }
+
+    const aria = field.getAttribute('aria-label')
+    if (aria) {
+      return aria.trim()
+    }
+
+    if (field.placeholder) {
+      return field.placeholder.trim()
+    }
+
+    return ''
   }
 }

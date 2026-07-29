@@ -87,6 +87,19 @@ class SeedProductFields extends AbstractMigration
                 'is_system' => 0,
                 'is_default' => 1,
             ],
+            [
+                'name' => 'min_count',
+                'label' => null,
+                'xtype' => 'numberfield',
+                'section' => $sectionMap['pricing'],
+                'visible' => 1,
+                'required' => 0,
+                'sort_order' => 35,
+                'width' => 6,
+                'config' => '{"decimalPrecision":0,"allowNegative":false}',
+                'is_system' => 0,
+                'is_default' => 1,
+            ],
 
             // Main section
             [

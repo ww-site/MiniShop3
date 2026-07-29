@@ -19,6 +19,7 @@ class msProductData extends \MiniShop3\Model\msProductData
                 'price' => 0.0,
                 'old_price' => 0.0,
                 'stock' => 0.0,
+                'min_count' => 0,
                 'weight' => 0.0,
                 'image' => null,
                 'thumb' => null,
@@ -64,6 +65,15 @@ class msProductData extends \MiniShop3\Model\msProductData
                         'phptype' => 'float',
                         'null' => true,
                         'default' => 0.0,
+                    ],
+                'min_count' =>
+                    [
+                        'dbtype' => 'int',
+                        'precision' => '10',
+                        'attributes' => 'unsigned',
+                        'phptype' => 'integer',
+                        'null' => true,
+                        'default' => 0,
                     ],
                 'weight' =>
                     [

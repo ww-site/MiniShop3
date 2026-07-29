@@ -16,9 +16,16 @@ window.ms3Message = {
     if (typeof iziToast !== 'undefined') {
       // eslint-disable-next-line no-undef
       iziToast[type]({
-        message,
+        // iziToast uses textContent for message — no HTML; keep \n and show them
+        message: String(message),
         position: 'topRight',
-        timeout: 3000
+        timeout: 5000,
+        onOpened: function (instance, toast) {
+          const el = toast && toast.querySelector('.iziToast-message')
+          if (el) {
+            el.style.whiteSpace = 'pre-line'
+          }
+        }
       })
     } else {
       alert(message)

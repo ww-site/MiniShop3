@@ -15,6 +15,7 @@ use xPDO\xPDO;
  * @property string $article
  * @property float $price
  * @property float $old_price
+ * @property integer|null $min_count Minimum order quantity (0/null = unlimited)
  * @property float $weight
  * @property string $image
  * @property string $thumb
