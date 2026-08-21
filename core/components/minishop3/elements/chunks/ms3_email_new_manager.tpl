@@ -74,6 +74,16 @@
                     <tr>
                         <td>{$delivery.name | lexicon}</td>
                     </tr>
+                    {if $address.start_date?}
+                        <tr>
+                            <td>Дата доставки: {$address.start_date | date : 'd.m.Y'}</td>
+                        </tr>
+                    {/if}
+                    {if $address.start_time?}
+                        <tr>
+                            <td>Время доставки: {$address.start_time}</td>
+                        </tr>
+                    {/if}
                 </table>
             </td>
         </tr>
