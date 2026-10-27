@@ -840,6 +840,15 @@ $_lang['ms3_option_groups_reorder_hint'] = 'Drag by the handle on the left to re
 $_lang['ms3_option_groups_drag_to_reorder'] = 'Drag to reorder';
 
 $_lang['ms3_validation_rules'] = 'Validation Rules';
+$_lang['ms3_delivery_extra_settings'] = 'Extra settings';
+$_lang['ms3_delivery_context'] = 'Context';
+$_lang['ms3_delivery_properties_hint'] = 'Arbitrary key → value pairs for this delivery method. Use JSON mode for complex values.';
+$_lang['ms3_add_property'] = 'Add property';
+$_lang['ms3_property_key'] = 'Key';
+$_lang['ms3_property_value'] = 'Value';
+$_lang['properties_json_placeholder'] = '{"key": "value"}';
+$_lang['properties_json_invalid'] = 'Invalid JSON';
+$_lang['properties_json_object_required'] = 'A JSON object is required (not an array)';
 $_lang['ms3_order_validation_rules_help'] = 'JSON validation rules for order fields';
 $_lang['ms3_add_cost'] = 'Additional Cost';
 $_lang['ms3_add_cost_help'] = 'Additional delivery cost. Can be negative, percentages allowed.';

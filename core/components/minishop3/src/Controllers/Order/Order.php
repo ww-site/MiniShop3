@@ -140,6 +140,8 @@ class Order
         }
         $this->token = $token;
         $this->config = array_merge($this->config, $config);
+        // Keep draft lookups aligned with the initialized MiniShop3 context
+        $this->ctx = $this->ms3->config['ctx'] ?? ($this->modx->context->key ?? 'web');
 
         // Load validation rules from a session
         if (!empty($_SESSION['ms3']['validation']['rules'])) {

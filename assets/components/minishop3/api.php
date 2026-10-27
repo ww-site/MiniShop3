@@ -61,9 +61,14 @@ try {
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
-
     $ms3 = $modx->services->get('ms3');
-    $ms3->initialize('web');
+    // Use current MODX context (host plugins may switch away from web on OnMODXInit)
+    // so cart/order drafts match the storefront context (e.g. ige.probrunch).
+    $ctx = (string)($modx->context->key ?? 'web');
+    if ($ctx === '' || $ctx === 'mgr') {
+        $ctx = 'web';
+    }
+    $ms3->initialize($ctx);
 
     // Создаём роутер
     $router = new \MiniShop3\Router\Router($modx);

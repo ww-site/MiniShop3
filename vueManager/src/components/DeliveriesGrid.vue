@@ -28,6 +28,7 @@ import request from '../request.js'
 import { resolveAddCostPriceBadgeKind } from '../utils/addCostPriceBadgeKind.js'
 import ActionsColumn from './ActionsColumn.vue'
 import FileBrowser from './FileBrowser.vue'
+import PropertiesEditor from './PropertiesEditor.vue'
 import ValidationRulesEditor from './ValidationRulesEditor.vue'
 
 const toast = useToast()
@@ -190,6 +191,45 @@ function normalizeImagePath(path) {
 }
 
 /**
+ * Context from delivery.properties.ctx (default: web)
+ */
+function getDeliveryContext(delivery) {
+  const props = delivery?.properties
+  if (props && typeof props === 'object' && !Array.isArray(props)) {
+    const ctx = props.ctx ?? props.context
+    if (ctx != null && String(ctx).trim() !== '') {
+      return String(ctx).trim()
+    }
+  }
+  return 'web'
+}
+
+/**
+ * Ensure grid shows a Context column derived from properties.ctx
+ */
+function ensureContextColumn() {
+  if (columns.value.some(col => col.name === 'ctx')) {
+    return
+  }
+
+  const contextColumn = {
+    name: 'ctx',
+    label: _('ms3_delivery_context'),
+    visible: true,
+    sortable: false,
+    filterable: false,
+    width: '10rem',
+  }
+
+  const actionsIdx = columns.value.findIndex(col => col.name === 'actions' || col.type === 'actions')
+  if (actionsIdx >= 0) {
+    columns.value.splice(actionsIdx, 0, contextColumn)
+  } else {
+    columns.value.push(contextColumn)
+  }
+}
+
+/**
  * Open create modal
  */
 function createDelivery() {
@@ -205,6 +245,7 @@ function createDelivery() {
     class: '',
     logo: '',
     validation_rules: '',
+    properties: {},
   }
   isNewDelivery.value = true
   activeTab.value = '0'
@@ -216,7 +257,13 @@ function createDelivery() {
  * Open edit modal
  */
 async function editDelivery(delivery) {
-  editingDelivery.value = { ...delivery }
+  editingDelivery.value = {
+    ...delivery,
+    properties:
+      delivery.properties && typeof delivery.properties === 'object' && !Array.isArray(delivery.properties)
+        ? { ...delivery.properties }
+        : {},
+  }
   isNewDelivery.value = false
   activeTab.value = '0'
   editDialogVisible.value = true
@@ -499,8 +546,13 @@ async function loadGridConfig() {
         },
       ]
     }
+    ensureContextColumn()
   } catch (error) {
     console.error('[DeliveriesGrid] Error loading grid config:', error)
+    if (!columns.value.length) {
+      columns.value = []
+      ensureContextColumn()
+    }
   }
 }
 
@@ -690,6 +742,10 @@ onMounted(async () => {
                   <td v-else-if="column.name === 'name'">
                     {{ getDisplayName(delivery.name) }}
                   </td>
+                  <!-- Context from properties.ctx -->
+                  <td v-else-if="column.name === 'ctx'">
+                    <code class="delivery-ctx">{{ getDeliveryContext(delivery) }}</code>
+                  </td>
                   <!-- Image column -->
                   <td v-else-if="column.type === 'image'">
                     <img
@@ -735,7 +791,8 @@ onMounted(async () => {
           <TabList>
             <Tab value="0">{{ _('ms3_delivery') }}</Tab>
             <Tab value="1">{{ _('ms3_settings') }}</Tab>
-            <Tab v-if="!isNewDelivery" value="2">{{ _('ms3_payments') }}</Tab>
+            <Tab value="2">{{ _('ms3_delivery_extra_settings') }}</Tab>
+            <Tab v-if="!isNewDelivery" value="3">{{ _('ms3_payments') }}</Tab>
           </TabList>
 
           <TabPanels>
@@ -848,8 +905,16 @@ onMounted(async () => {
               </div>
             </TabPanel>
 
-            <!-- Tab 3: Payments -->
-            <TabPanel v-if="!isNewDelivery" value="2">
+            <!-- Tab 3: Extra settings (properties) -->
+            <TabPanel value="2">
+              <div class="edit-form">
+                <p class="form-hint mb-3">{{ _('ms3_delivery_properties_hint') }}</p>
+                <PropertiesEditor v-model="editingDelivery.properties" />
+              </div>
+            </TabPanel>
+
+            <!-- Tab 4: Payments -->
+            <TabPanel v-if="!isNewDelivery" value="3">
               <div class="payments-list">
                 <p class="payments-hint mb-3">{{ _('ms3_delivery_payments_hint') }}</p>
                 <div v-if="loadingPayments" class="loading-payments">
@@ -1165,6 +1230,14 @@ onMounted(async () => {
   height: 2.5rem;
   object-fit: contain;
   border-radius: 0.25rem;
+}
+
+.delivery-ctx {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--ms3-bg-slate, #f1f5f9);
+  color: var(--ms3-text-dark, #1e293b);
 }
 
 /* Loading overlay */

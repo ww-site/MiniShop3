@@ -457,13 +457,15 @@ class ServiceRegistry
         ];
 
         if (in_array($serviceKey, $controllersWithMs3Only)) {
+            // Always use DI `ms3` (initialized with current context).
+            // getService('MiniShop3') creates a separate instance with default ctx=web.
             $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                $ms3 = $modx->services->get('ms3');
                 return new $validatedClass($ms3);
             });
         } elseif (in_array($serviceKey, $servicesWithModxAndMs3)) {
             $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                $ms3 = $modx->services->get('ms3');
                 return new $validatedClass($modx, $ms3);
             });
         } elseif (in_array($serviceKey, $servicesWithDependencies)) {
@@ -496,7 +498,7 @@ class ServiceRegistry
             case 'ms3_order_field_manager':
                 // OrderFieldManager(modX, MiniShop3, OrderDraftManager)
                 $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                    $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                    $ms3 = $modx->services->get('ms3');
                     $draftManager = $modx->services->get('ms3_order_draft_manager');
                     return new $validatedClass($modx, $ms3, $draftManager);
                 });
@@ -505,7 +507,7 @@ class ServiceRegistry
             case 'ms3_order_address_manager':
                 // OrderAddressManager(modX, MiniShop3, OrderDraftManager, OrderFieldManager)
                 $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                    $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                    $ms3 = $modx->services->get('ms3');
                     $draftManager = $modx->services->get('ms3_order_draft_manager');
                     $fieldManager = $modx->services->get('ms3_order_field_manager');
                     return new $validatedClass($modx, $ms3, $draftManager, $fieldManager);
@@ -516,7 +518,7 @@ class ServiceRegistry
                 // OrderSubmitHandler(modX, MiniShop3, OrderDraftManager, OrderCostCalculator,
                 //                    OrderFieldManager, OrderAddressManager, OrderUserResolver)
                 $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                    $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                    $ms3 = $modx->services->get('ms3');
                     $draftManager = $modx->services->get('ms3_order_draft_manager');
                     $costCalculator = $modx->services->get('ms3_order_cost_calculator');
                     $fieldManager = $modx->services->get('ms3_order_field_manager');
@@ -537,7 +539,7 @@ class ServiceRegistry
             case 'ms3_order_status':
                 // OrderStatusService(modX, MiniShop3, OrderLogService)
                 $this->modx->services->add($serviceKey, function () use ($validatedClass, $modx) {
-                    $ms3 = $modx->getService('MiniShop3', \MiniShop3\MiniShop3::class);
+                    $ms3 = $modx->services->get('ms3');
                     $orderLog = $modx->services->get('ms3_order_log');
                     return new $validatedClass($modx, $ms3, $orderLog);
                 });

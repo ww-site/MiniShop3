@@ -845,6 +845,15 @@ $_lang['ms3_option_groups_reorder_hint'] = 'Перетащите за иконк
 $_lang['ms3_option_groups_drag_to_reorder'] = 'Перетащите для сортировки';
 
 $_lang['ms3_validation_rules'] = 'Правила валидации';
+$_lang['ms3_delivery_extra_settings'] = 'Доп. настройки';
+$_lang['ms3_delivery_context'] = 'Контекст';
+$_lang['ms3_delivery_properties_hint'] = 'Произвольные ключ → значение для способа доставки. Сложные значения удобнее править в режиме JSON.';
+$_lang['ms3_add_property'] = 'Добавить свойство';
+$_lang['ms3_property_key'] = 'Ключ';
+$_lang['ms3_property_value'] = 'Значение';
+$_lang['properties_json_placeholder'] = '{"key": "value"}';
+$_lang['properties_json_invalid'] = 'Некорректный JSON';
+$_lang['properties_json_object_required'] = 'Ожидается JSON-объект (не массив)';
 $_lang['ms3_order_validation_rules_help'] = 'JSON правила валидации полей заказа';
 $_lang['ms3_add_cost'] = 'Доп. стоимость';
 $_lang['ms3_add_cost_help'] = 'Дополнительная стоимость доставки. Может быть отрицательной, можно указывать проценты.';

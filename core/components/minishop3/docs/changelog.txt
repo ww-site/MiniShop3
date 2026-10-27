@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.28-beta]
+
+### Added
+- Deliveries grid: column «Контекст» from `properties.ctx` (default `web` when missing).
+
+## [1.11.27-beta]
+
+### Added
+- Deliveries admin: tab «Доп. настройки» with `PropertiesEditor` (visual key→value + JSON) for `msDelivery.properties`.
+
+## [1.11.26-beta]
+
+### Fixed
+- `ServiceRegistry`: resolve `ms3_order` / `ms3_cart` / related services via DI `ms3` instead of `getService('MiniShop3')`, which created a second MiniShop3 instance stuck on `ctx=web` and broke draft/cost lookups on alternate contexts.
+- `Order::initialize()`: refresh `$this->ctx` from the initialized MiniShop3 config.
+
+## [1.11.25-beta]
+
+### Fixed
+- Web API `api.php`: initialize MiniShop3 with the current MODX context (after host-based context switch) instead of hardcoding `web`, so `/api/v1/order/cost` and cart/order drafts work on alternate contexts (e.g. `ige.probrunch`).
+
 ## [1.11.24-beta]
 
 ### Improved
